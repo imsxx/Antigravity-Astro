@@ -1,0 +1,189 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  variant?: 'sidebar' | 'mobile';
+}
+
+const { headings, variant = 'sidebar' } = Astro.props;
+const tocHeadings = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3);
+---
+
+{tocHeadings.length > 0 && variant === 'mobile' && (
+  <details class="mobile-toc" data-pagefind-ignore>
+    <summary class="mobile-toc-summary">
+      <span>本页目录</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"></path>
+      </svg>
+    </summary>
+    <ul class="mobile-toc-list">
+      {tocHeadings.map((heading) => (
+        <li class:list={[`depth-${heading.depth}`]}>
+          <a href={`#${heading.slug}`}>{heading.text}</a>
+        </li>
+      ))}
+    </ul>
+  </details>
+)}
+
+{tocHeadings.length > 0 && variant === 'sidebar' && (
+  <aside class="toc-sidebar" aria-label="本页目录">
+    <div class="toc-sticky">
+      <div class="toc-title">本页目录</div>
+      <ul class="toc-list" data-toc-list>
+        {tocHeadings.map((heading) => (
+          <li class:list={[`depth-${heading.depth}`]}>
+            <a
+              href={`#${heading.slug}`}
+              class="toc-link"
+              data-toc-link={heading.slug}
+            >
+              {heading.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </aside>
+)}
+
+<style>
+  .toc-sidebar {
+    width: var(--toc-width);
+    flex-shrink: 0;
+  }
+
+  .toc-sticky {
+    position: sticky;
+    top: var(--nav-height);
+    max-height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+  }
+
+  .toc-title {
+    font-size: 0.78rem;
+    font-weight: 650;
+    color: var(--text-primary);
+    margin-bottom: 10px;
+    padding-left: 10px;
+  }
+
+  .toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .toc-link {
+    display: block;
+    padding: 5px 8px 5px 12px;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    transition: color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .toc-list li.depth-3 .toc-link {
+    padding-left: 22px;
+    font-size: 0.79rem;
+  }
+
+  .toc-link:hover {
+    color: var(--text-primary);
+  }
+
+  .toc-link.is-active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 550;
+  }
+
+  .mobile-toc {
+    display: none;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+  }
+
+  .mobile-toc-summary {
+    padding: 10px 14px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+  }
+
+  .mobile-toc-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0 14px 12px;
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .mobile-toc-list li a {
+    display: block;
+    padding: 5px 0;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+  }
+
+  .mobile-toc-list li.depth-3 a {
+    padding-left: 14px;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 1280px) {
+    .toc-sidebar {
+      display: none;
+    }
+
+    .mobile-toc {
+      display: block;
+    }
+  }
+</style>
+
+<script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]'));
+  if (links.length) {
+    const headings = links
+      .map((link) => document.getElementById(link.dataset.tocLink || ''))
+      .filter((element): element is HTMLElement => Boolean(element));
+
+    const setActive = (id: string) => {
+      links.forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.tocLink === id);
+      });
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible[0]?.target.id) {
+          setActive(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-120px 0px -65% 0px', threshold: 0 }
+    );
+
+    headings.forEach((heading) => observer.observe(heading));
+    if (headings[0]?.id) setActive(headings[0].id);
+  }
+</script>

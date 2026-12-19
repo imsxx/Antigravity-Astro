@@ -1,0 +1,132 @@
+---
+interface Props {
+  syncKey?: string;
+}
+
+const { syncKey } = Astro.props;
+---
+
+<div class="ag-tabs" data-ag-tabs data-sync-key={syncKey || ''}>
+  <div class="ag-tabs-bar" role="tablist" data-tabs-bar></div>
+  <div class="ag-tabs-panels" data-tabs-panels>
+    <slot />
+  </div>
+</div>
+
+<style>
+  .ag-tabs {
+    margin: 1.5rem 0;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-page);
+    overflow: hidden;
+  }
+
+  .ag-tabs-bar {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 10px 0;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border-subtle);
+    overflow-x: auto;
+  }
+
+  .ag-tabs-bar :global(.ag-tab-btn) {
+    position: relative;
+    padding: 8px 14px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.84rem;
+    font-weight: 550;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.14s ease;
+  }
+
+  .ag-tabs-bar :global(.ag-tab-btn:hover) {
+    color: var(--text-primary);
+  }
+
+  .ag-tabs-bar :global(.ag-tab-btn[aria-selected='true']) {
+    color: var(--accent);
+  }
+
+  .ag-tabs-bar :global(.ag-tab-btn[aria-selected='true']::after) {
+    content: '';
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 0;
+    height: 2px;
+    background: var(--accent);
+    border-radius: 2px 2px 0 0;
+  }
+
+  .ag-tabs-panels {
+    padding: 16px;
+  }
+
+  .ag-tabs-panels :global([data-tab-panel][hidden]) {
+    display: none;
+  }
+
+  .ag-tabs-panels :global([data-tab-panel] > :first-child) {
+    margin-top: 0;
+  }
+
+  .ag-tabs-panels :global([data-tab-panel] > :last-child) {
+    margin-bottom: 0;
+  }
+</style>
+
+<script>
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-ag-tabs]'));
+
+  function activateTab(group: HTMLElement, label: string) {
+    const btns = Array.from(group.querySelectorAll<HTMLButtonElement>(':scope > [data-tabs-bar] > .ag-tab-btn'));
+    const panels = Array.from(group.querySelectorAll<HTMLElement>(':scope > [data-tabs-panels] > [data-tab-panel]'));
+    const matched = panels.some((p) => p.dataset.tabLabel === label);
+    if (!matched) return;
+
+    btns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tabLabel === label)));
+    panels.forEach((p) => {
+      p.hidden = p.dataset.tabLabel !== label;
+    });
+  }
+
+  groups.forEach((group) => {
+    const bar = group.querySelector<HTMLElement>(':scope > [data-tabs-bar]');
+    const panels = Array.from(group.querySelectorAll<HTMLElement>(':scope > [data-tabs-panels] > [data-tab-panel]'));
+    if (!bar || !panels.length) return;
+
+    const syncKey = group.dataset.syncKey || '';
+    const saved = syncKey ? localStorage.getItem(`ag-tabs:${syncKey}`) : null;
+    const initialLabel =
+      (saved && panels.some((p) => p.dataset.tabLabel === saved) ? saved : panels[0].dataset.tabLabel) || '';
+
+    panels.forEach((panel) => {
+      const label = panel.dataset.tabLabel || 'Tab';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.role = 'tab';
+      btn.className = 'ag-tab-btn';
+      btn.dataset.tabLabel = label;
+      btn.textContent = label;
+      btn.addEventListener('click', () => {
+        if (syncKey) {
+          localStorage.setItem(`ag-tabs:${syncKey}`, label);
+          groups
+            .filter((g) => g.dataset.syncKey === syncKey)
+            .forEach((g) => activateTab(g, label));
+        } else {
+          activateTab(group, label);
+        }
+      });
+      bar.appendChild(btn);
+    });
+
+    activateTab(group, initialLabel);
+  });
+</script>

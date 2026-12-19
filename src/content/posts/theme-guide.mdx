@@ -1,0 +1,104 @@
+---
+title: "Antigravity-Astro 主题快速上手与定制指南"
+summary: "介绍这套开源 Astro 7 博客主题的站点配置、Frontmatter 规范、系列目录树、Pagefind 分类搜索、GFM Alerts 与 KaTeX 公式能力。"
+date: 2026-12-19
+updated: 2026-12-19
+category: "主题指南"
+tags: ["Astro", "主题", "Pagefind", "Markdown"]
+pinned: true
+katex: true
+---
+
+import Callout from '../../components/mdx/Callout.astro';
+import Tabs from '../../components/mdx/Tabs.astro';
+import TabItem from '../../components/mdx/TabItem.astro';
+
+**Antigravity-Astro** 是一套基于 Astro 7 构建的开源技术博客主题。它提供文档级三栏阅读体验（智能左侧栏 + 高可读正文 + 右侧常驻目录）、双层吸顶导航、`Ctrl+K` 分类搜索弹层以及 `Copy Markdown` 工具，并原生适配文章流、系列专题、归档、标签与 RSS。
+
+<Callout type="tip" title="开箱即用提示">
+  你可以直接按下 <code>Ctrl + K</code>（macOS 为 <code>Cmd + K</code>）体验带分类过滤胶囊的站内搜索，或点击右上角的 <strong>Copy Markdown</strong> 复制本文原始 Markdown。
+</Callout>
+
+## 本地启动与构建
+
+克隆仓库后，选择任意包管理器安装依赖即可启动：
+
+<Tabs syncKey="pkg">
+  <TabItem label="npm">
+```bash
+npm install
+npm run dev
+# 生产构建（自动生成 Pagefind 静态搜索索引）
+npm run build
+npm run preview
+```
+  </TabItem>
+  <TabItem label="pnpm">
+```bash
+pnpm install
+pnpm dev
+# 生产构建（自动生成 Pagefind 静态搜索索引）
+pnpm build
+pnpm preview
+```
+  </TabItem>
+</Tabs>
+
+## 修改站点配置
+
+所有站点级信息集中在 `src/config/site.ts` 的 `siteConfig` 对象中，`astro.config.ts` 会直接读取其中的 `siteUrl`、`base` 与 Markdown 功能开关：
+
+- `hero`：首页标题区文案。
+- `announcement`：顶部可关闭公告条，将 `enabled` 改为 `false` 即可隐藏。
+- `nav` 与 `navRight`：主导航及右侧订阅入口。
+- `search`：搜索占位文案、可选过滤项、快速直达卡片与推荐搜索词；`filters` 留空时会自动从分类或高频标签生成。
+- `featuredCards`：首页顶部的精选专题入口。
+- `features`、`comments`、`analytics`：KaTeX、Lightbox、Markdown 复制、Giscus 与分析服务开关。
+
+## 写作与 Frontmatter 规范
+
+在 `src/content/posts/` 目录下新建 `.md` 或 `.mdx` 文件即可发布文章：
+
+```yaml
+---
+title: "你的文章标题"
+summary: "一段精炼摘要，将显示在首页列表、搜索结果与 SEO 描述中。"
+date: 2026-12-19          # 兼容 pubDate
+updated: 2026-12-20       # 兼容 updatedDate
+category: "故障排查"       # 可选：用于筛选、搜索与相关文章聚合
+tags: ["Windows 11", "排障"]
+series: "系统排障实战"     # 可选：填写后，文章详情页左侧自动切换为系列目录树
+series_order: 1           # 兼容 seriesOrder
+pinned: false             # 可选：置顶到首页最前
+draft: false              # 可选：设为 true 时不会参与构建
+katex: true               # 可选：启用 KaTeX 样式
+---
+```
+
+> [!NOTE] 迁移兼容
+> 内容集合同时支持 `date` / `pubDate`、`summary` / `description`、`updated` / `updatedDate` 与 `series_order` / `seriesOrder`，旧文章通常只需保持原 Frontmatter 即可完成迁移。
+
+<Callout type="note" title="智能左侧栏规则">
+  文章详情页的左侧导航会根据 Frontmatter 自动切换角色：填写了 <code>series</code> 时展示该系列的有序章节目录树；未填写时自动展示同 <code>category</code> 下的近期文章，无缝充当相关阅读。
+</Callout>
+
+## GFM Alerts 与数学公式
+
+除 MDX 的 `<Callout>` 外，普通 Markdown 也支持 GitHub 风格提示块。下面的提示块由构建期 Rehype 插件转换为语义化标注：
+
+> [!TIP] 空输入也能筛选
+> 打开搜索弹层后，即使不输入关键词，也可以直接点击分类或标签过滤胶囊；生产环境会按需加载降级索引来保证结果完整。
+
+主题已启用 KaTeX 管线。在需要公式的文章 Frontmatter 中设置 `katex: true`，页面才会按需加载 KaTeX 样式：
+
+$$
+\mathrm{readingTime} =
+\left\lceil
+\frac{\mathrm{cjkChars}}{380} +
+\frac{\mathrm{latinWords}}{220}
+\right\rceil
+$$
+
+## 明暗主题与色板变量
+
+所有视觉 Token 均定义在 `src/styles/tokens.css` 中，包括亮色/暗色背景、边框、强调色、圆角与三栏宽度。你可以直接微调 `--accent` 切换全站主色调，无需修改组件代码。

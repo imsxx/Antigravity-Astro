@@ -1,0 +1,150 @@
+---
+import PostCard from './PostCard.astro';
+import Pagination from './Pagination.astro';
+import type { BlogPost } from '../utils/posts';
+
+interface Props {
+  posts: BlogPost[];
+  allPosts: BlogPost[];
+  totalPosts: number;
+  currentPage: number;
+  totalPages: number;
+}
+
+const { posts, allPosts, totalPosts, currentPage, totalPages } = Astro.props;
+const categories = [
+  ...new Set(
+    allPosts
+      .map((post) => post.data.category)
+      .filter((category): category is string => Boolean(category))
+  ),
+].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const pageTitle = currentPage > 1 ? `全部文章 · 第 ${currentPage} 页` : '全部文章';
+---
+
+<header class="page-head">
+  <h1>{pageTitle}</h1>
+  <p>
+    共 {totalPosts} 篇文章{categories.length >= 2 ? '，支持分类筛选，或按 ' : '，按 '}
+    <kbd>Ctrl+K</kbd> 全文检索。
+  </p>
+</header>
+
+{categories.length >= 2 && (
+  <div class="cat-filter-bar" role="tablist" aria-label="文章分类筛选">
+    {['全部', ...categories].map((category, index) => (
+      <button
+        type="button"
+        role="tab"
+        class:list={['cat-btn', { 'is-active': index === 0 }]}
+        aria-selected={index === 0 ? 'true' : 'false'}
+        data-cat-btn={category}
+      >
+        {category}
+      </button>
+    ))}
+  </div>
+)}
+
+{posts.length > 0 ? (
+  <div class="post-list" data-posts-container>
+    {posts.map((post) => (
+      <div data-post-cat={post.data.category ?? ''}>
+        <PostCard post={post} />
+      </div>
+    ))}
+  </div>
+) : (
+  <p class="empty-posts">还没有已发布文章。</p>
+)}
+
+<Pagination currentPage={currentPage} totalPages={totalPages} />
+
+<style>
+  .page-head {
+    margin-bottom: var(--space-lg);
+  }
+
+  .page-head h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .page-head p {
+    margin: 0;
+    color: var(--text-secondary);
+    font-size: 0.95rem;
+  }
+
+  .page-head kbd {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .cat-filter-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: var(--space-lg);
+  }
+
+  .cat-btn {
+    padding: 6px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .cat-btn:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+  }
+
+  .cat-btn.is-active {
+    background: var(--accent-tint);
+    color: var(--accent);
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .post-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .empty-posts {
+    padding: var(--space-xl) 0;
+    color: var(--text-muted);
+  }
+</style>
+
+<script>
+  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+  const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-post-cat]'));
+
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      const target = button.dataset.catBtn || '全部';
+      buttons.forEach((candidate) => {
+        const active = candidate === button;
+        candidate.classList.toggle('is-active', active);
+        candidate.setAttribute('aria-selected', String(active));
+      });
+      cards.forEach((card) => {
+        card.hidden = target !== '全部' && card.dataset.postCat !== target;
+      });
+    });
+  });
+</script>

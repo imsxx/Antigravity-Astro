@@ -1,0 +1,139 @@
+---
+import '@fontsource-variable/plus-jakarta-sans';
+import '../styles/tokens.css';
+import '../styles/global.css';
+import '../styles/prose.css';
+import Analytics from '../components/Analytics.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import KatexStyles from '../components/KatexStyles.astro';
+import Lightbox from '../components/Lightbox.astro';
+import SearchModal from '../components/SearchModal.astro';
+import { siteConfig } from '../config/site';
+import { withBase } from '../utils/url';
+
+interface Props {
+  title?: string;
+  description?: string;
+  hasKatex?: boolean;
+  hasLightbox?: boolean;
+}
+
+const {
+  title,
+  description = siteConfig.description,
+  hasKatex = false,
+  hasLightbox = false,
+} = Astro.props;
+const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site || siteConfig.siteUrl);
+const announcementId = siteConfig.announcement.enabled ? siteConfig.announcement.id : '';
+---
+
+<!doctype html>
+<html lang={siteConfig.lang}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="canonical" href={canonicalUrl.href} />
+    <link
+      rel="alternate"
+      type="application/rss+xml"
+      title={siteConfig.rssTitle}
+      href={withBase('/rss.xml')}
+    />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <script is:inline define:vars={{ announcementId }}>
+      (() => {
+        let mode = 'auto';
+        try {
+          mode = localStorage.getItem('ag-theme') || 'auto';
+        } catch {
+          mode = 'auto';
+        }
+
+        const resolved =
+          mode === 'light' || mode === 'dark'
+            ? mode
+            : window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light';
+
+        const root = document.documentElement;
+        root.setAttribute('data-theme', resolved);
+        root.setAttribute('data-theme-mode', mode);
+
+        if (announcementId) {
+          let dismissed = false;
+          try {
+            dismissed = sessionStorage.getItem(`ag-banner-dismissed:${announcementId}`) === '1';
+          } catch {
+            dismissed = false;
+          }
+          root.setAttribute('data-banner-dismissed', String(dismissed));
+          root.setAttribute('data-has-banner', String(!dismissed));
+        }
+      })();
+    </script>
+    <Analytics />
+    {hasKatex && <KatexStyles />}
+  </head>
+  <body>
+    <a href="#main-content" class="skip-link">跳到正文</a>
+    <Header />
+    <div id="main-content" class="page-shell">
+      <slot />
+    </div>
+    <Footer />
+    <SearchModal />
+    {hasLightbox && <Lightbox />}
+
+    <script>
+      const copyTimers = new WeakMap<HTMLButtonElement, number>();
+
+      document.addEventListener('click', async (event) => {
+        const target = event.target;
+        if (!(target instanceof Element)) return;
+
+        const button = target.closest<HTMLButtonElement>('[data-code-copy]');
+        if (!button) return;
+
+        const block = button.closest<HTMLElement>('[data-code-block]');
+        const source = block?.querySelector<HTMLElement>('[data-code-source]');
+        if (!source) return;
+
+        const previousTimer = copyTimers.get(button);
+        if (previousTimer) window.clearTimeout(previousTimer);
+
+        try {
+          await navigator.clipboard.writeText(source.textContent || '');
+          button.textContent = '已复制';
+          button.classList.add('is-copied');
+        } catch {
+          button.textContent = '复制失败';
+          button.classList.remove('is-copied');
+        }
+
+        const timer = window.setTimeout(() => {
+          button.textContent = '复制';
+          button.classList.remove('is-copied');
+          copyTimers.delete(button);
+        }, 1800);
+        copyTimers.set(button, timer);
+      });
+    </script>
+  </body>
+</html>
+
+<style>
+  .page-shell {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+</style>

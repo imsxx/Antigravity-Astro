@@ -1,0 +1,68 @@
+---
+import { render } from 'astro:content';
+import PostLayout from '../../layouts/PostLayout.astro';
+import {
+  getChronologicalPosts,
+  getRelatedPosts,
+  getPostSlug,
+  getSeriesPosts,
+  type BlogPost,
+} from '../../utils/posts';
+
+export async function getStaticPaths() {
+  const allPosts = await getChronologicalPosts();
+  return allPosts.map((post, index) => {
+    const slug = getPostSlug(post);
+    const seriesPosts = post.data.series ? getSeriesPosts(allPosts, post.data.series) : [];
+    const related = getRelatedPosts(allPosts, post, 10);
+
+    let prevPost: BlogPost | undefined;
+    let nextPost: BlogPost | undefined;
+
+    if (seriesPosts.length > 1) {
+      const sIdx = seriesPosts.findIndex((p) => getPostSlug(p) === slug);
+      prevPost = sIdx > 0 ? seriesPosts[sIdx - 1] : undefined;
+      nextPost = sIdx >= 0 && sIdx < seriesPosts.length - 1 ? seriesPosts[sIdx + 1] : undefined;
+    } else {
+      prevPost = index < allPosts.length - 1 ? allPosts[index + 1] : undefined;
+      nextPost = index > 0 ? allPosts[index - 1] : undefined;
+    }
+
+    return {
+      params: { slug },
+      props: {
+        post,
+        seriesPosts,
+        relatedPosts: related.posts,
+        relatedLabel: related.label,
+        prevPost,
+        nextPost,
+      },
+    };
+  });
+}
+
+interface Props {
+  post: BlogPost;
+  seriesPosts: BlogPost[];
+  relatedPosts: BlogPost[];
+  relatedLabel: string;
+  prevPost?: BlogPost;
+  nextPost?: BlogPost;
+}
+
+const { post, seriesPosts, relatedPosts, relatedLabel, prevPost, nextPost } = Astro.props;
+const { Content, headings } = await render(post);
+---
+
+<PostLayout
+  post={post}
+  headings={headings}
+  seriesPosts={seriesPosts}
+  relatedPosts={relatedPosts}
+  relatedLabel={relatedLabel}
+  prevPost={prevPost}
+  nextPost={nextPost}
+>
+  <Content />
+</PostLayout>

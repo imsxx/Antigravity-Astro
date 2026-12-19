@@ -1,0 +1,200 @@
+---
+---
+
+<div class="theme-select" data-theme-select>
+  <button
+    type="button"
+    class="theme-btn"
+    aria-label="切换明暗主题"
+    aria-haspopup="listbox"
+    aria-expanded="false"
+    data-theme-trigger
+  >
+    <svg class="icon-sun" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+    </svg>
+    <svg class="icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+    </svg>
+    <svg class="icon-auto" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect x="2" y="3" width="20" height="14" rx="2"></rect>
+      <path d="M8 21h8M12 17v4"></path>
+    </svg>
+    <span class="theme-label" data-theme-label>Auto</span>
+    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+      <path d="m6 9 6 6 6-6"></path>
+    </svg>
+  </button>
+
+  <ul class="theme-menu" role="listbox" hidden data-theme-menu>
+    <li role="option" data-theme-option="light" tabindex="0">亮色 Light</li>
+    <li role="option" data-theme-option="dark" tabindex="0">暗色 Dark</li>
+    <li role="option" data-theme-option="auto" tabindex="0">跟随系统 Auto</li>
+  </ul>
+</div>
+
+<style>
+  .theme-select {
+    position: relative;
+  }
+
+  .theme-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .theme-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+  }
+
+  .theme-btn svg.icon-sun,
+  .theme-btn svg.icon-moon,
+  .theme-btn svg.icon-auto {
+    display: none;
+  }
+
+  .theme-select[data-mode='light'] .icon-sun,
+  .theme-select[data-mode='dark'] .icon-moon,
+  .theme-select[data-mode='auto'] .icon-auto {
+    display: block;
+  }
+
+  .theme-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    margin: 0;
+    padding: 6px;
+    min-width: 148px;
+    list-style: none;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-modal);
+    box-shadow: var(--shadow-modal);
+    z-index: 200;
+  }
+
+  .theme-menu li {
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+
+  .theme-menu li:hover,
+  .theme-menu li:focus-visible {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  .theme-menu li[aria-selected='true'] {
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 640px) {
+    .theme-label {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const LABELS: Record<string, string> = {
+    light: 'Light',
+    dark: 'Dark',
+    auto: 'Auto',
+  };
+
+  function resolveTheme(mode: string): 'light' | 'dark' {
+    if (mode === 'light' || mode === 'dark') return mode;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+
+  function applyTheme(mode: string) {
+    const validMode = mode === 'light' || mode === 'dark' ? mode : 'auto';
+    localStorage.setItem('ag-theme', validMode);
+    const resolved = resolveTheme(validMode);
+    document.documentElement.setAttribute('data-theme', resolved);
+    document.documentElement.setAttribute('data-theme-mode', validMode);
+
+    document.querySelectorAll<HTMLElement>('[data-theme-select]').forEach((root) => {
+      root.setAttribute('data-mode', validMode);
+      const label = root.querySelector('[data-theme-label]');
+      if (label) label.textContent = LABELS[validMode];
+      root.querySelectorAll<HTMLElement>('[data-theme-option]').forEach((opt) => {
+        opt.setAttribute('aria-selected', String(opt.dataset.themeOption === validMode));
+      });
+    });
+  }
+
+  function initThemeSelect() {
+    const saved = localStorage.getItem('ag-theme') || 'auto';
+    applyTheme(saved);
+
+    document.querySelectorAll<HTMLElement>('[data-theme-select]').forEach((root) => {
+      const trigger = root.querySelector<HTMLButtonElement>('[data-theme-trigger]');
+      const menu = root.querySelector<HTMLElement>('[data-theme-menu]');
+      if (!trigger || !menu) return;
+
+      const close = () => {
+        menu.hidden = true;
+        trigger.setAttribute('aria-expanded', 'false');
+      };
+
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const willOpen = menu.hidden;
+        menu.hidden = !willOpen;
+        trigger.setAttribute('aria-expanded', String(willOpen));
+      });
+
+      root.querySelectorAll<HTMLElement>('[data-theme-option]').forEach((opt) => {
+        const pick = () => {
+          applyTheme(opt.dataset.themeOption || 'auto');
+          close();
+        };
+        opt.addEventListener('click', pick);
+        opt.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            pick();
+          }
+        });
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!root.contains(e.target as Node)) close();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') close();
+      });
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if ((localStorage.getItem('ag-theme') || 'auto') === 'auto') {
+        applyTheme('auto');
+      }
+    });
+  }
+
+  initThemeSelect();
+</script>

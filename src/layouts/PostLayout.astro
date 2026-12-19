@@ -1,0 +1,341 @@
+---
+import type { MarkdownHeading } from 'astro';
+import Comments from '../components/Comments.astro';
+import MarkdownActions from '../components/MarkdownActions.astro';
+import PostSidebar from '../components/PostSidebar.astro';
+import TableOfContents from '../components/TableOfContents.astro';
+import { siteConfig } from '../config/site';
+import {
+  estimateReadingTime,
+  formatDateCN,
+  getPostDate,
+  getPostSlug,
+  getPostSummary,
+  getPostUpdatedDate,
+  getPostUrl,
+  resolveToggle,
+  type BlogPost,
+} from '../utils/posts';
+import { slugifyTag, withBase } from '../utils/url';
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  post: BlogPost;
+  headings: MarkdownHeading[];
+  seriesPosts: BlogPost[];
+  relatedPosts: BlogPost[];
+  relatedLabel?: string;
+  prevPost?: BlogPost;
+  nextPost?: BlogPost;
+}
+
+const { post, headings, seriesPosts, relatedPosts, relatedLabel, prevPost, nextPost } =
+  Astro.props;
+const slug = getPostSlug(post);
+const markdownUrl = withBase(`/posts/${slug}.md`);
+const minutes = estimateReadingTime(post.body);
+const summary = getPostSummary(post);
+const published = getPostDate(post);
+const updated = getPostUpdatedDate(post);
+const tocEnabled = resolveToggle(post.data.toc, true);
+const hasMathSyntax = /\$\$[\s\S]+?\$\$|\\\(|\\\[|\\begin\{/.test(post.body ?? '');
+const hasKatex = siteConfig.features.katex && resolveToggle(post.data.katex, hasMathSyntax);
+const hasLightbox = resolveToggle(post.data.lightbox, siteConfig.features.lightbox);
+const showComments =
+  siteConfig.comments.enabled &&
+  siteConfig.comments.provider === 'giscus' &&
+  resolveToggle(post.data.comments, true);
+const tocHeadings = headings.map((heading) => ({
+  ...heading,
+  text: heading.text.replace(/\s*#$/, '').trimEnd(),
+}));
+---
+
+<BaseLayout
+  title={post.data.title}
+  description={summary || siteConfig.description}
+  hasKatex={hasKatex}
+  hasLightbox={hasLightbox}
+>
+  <div class="docs-shell">
+    <PostSidebar
+      currentPost={post}
+      seriesPosts={seriesPosts}
+      relatedPosts={relatedPosts}
+      relatedLabel={relatedLabel}
+    />
+
+    <main class="post-main" data-pagefind-body>
+      {post.data.category && (
+        <span hidden data-pagefind-filter={`category:${post.data.category}`}></span>
+      )}
+      {post.data.tags.map((tag) => (
+        <span hidden data-pagefind-filter={`tag:${tag}`}></span>
+      ))}
+
+      <div class="post-article-wrap">
+        <div class="post-topbar" data-pagefind-ignore>
+          <nav class="breadcrumb" aria-label="面包屑导航">
+            <a href={withBase('/')}>首页</a>
+            <span aria-hidden="true">/</span>
+            <a href={withBase('/posts/')}>文章</a>
+            {post.data.category && (
+              <>
+                <span aria-hidden="true">/</span>
+                <span>{post.data.category}</span>
+              </>
+            )}
+            {post.data.series && (
+              <>
+                <span aria-hidden="true">/</span>
+                <a href={withBase('/series/')}>{post.data.series}</a>
+              </>
+            )}
+          </nav>
+
+          {siteConfig.features.copyMarkdown && (
+            <MarkdownActions markdownUrl={markdownUrl} />
+          )}
+        </div>
+
+        <header class="post-header">
+          <div class="post-title-row">
+            <h1 class="post-title" data-pagefind-meta="title">{post.data.title}</h1>
+            {post.data.category && (
+              <a href={withBase('/posts/')} class="pill-badge is-accent">
+                {post.data.category}
+              </a>
+            )}
+          </div>
+          {summary && <p class="post-lead">{summary}</p>}
+
+          <div class="post-meta-row">
+            <span class="meta-item">
+              发布于{' '}
+              <time datetime={published.toISOString()}>{formatDateCN(published)}</time>
+            </span>
+            {updated && (
+              <span class="meta-item">
+                · 更新于{' '}
+                <time datetime={updated.toISOString()}>{formatDateCN(updated)}</time>
+              </span>
+            )}
+            <span class="meta-item">· 约 {minutes} 分钟阅读</span>
+          </div>
+
+          {post.data.tags.length > 0 && (
+            <div class="post-tags" data-pagefind-ignore>
+              {post.data.tags.map((tag) => (
+                <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="pill-badge">
+                  #{tag}
+                </a>
+              ))}
+            </div>
+          )}
+        </header>
+
+        <PostSidebar
+          currentPost={post}
+          seriesPosts={seriesPosts}
+          relatedPosts={relatedPosts}
+          relatedLabel={relatedLabel}
+          variant="mobile"
+        />
+        {tocEnabled && <TableOfContents headings={tocHeadings} variant="mobile" />}
+
+        <article class="prose">
+          <slot />
+        </article>
+
+        {(prevPost || nextPost) && (
+          <nav class="post-pager" aria-label="上一篇与下一篇" data-pagefind-ignore>
+            {prevPost ? (
+              <a href={getPostUrl(prevPost)} class="pager-card">
+                <span class="pager-label">← 上一篇</span>
+                <span class="pager-title">{prevPost.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+            {nextPost ? (
+              <a href={getPostUrl(nextPost)} class="pager-card is-next">
+                <span class="pager-label">下一篇 →</span>
+                <span class="pager-title">{nextPost.data.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+          </nav>
+        )}
+
+        {showComments && <Comments />}
+      </div>
+    </main>
+
+    {tocEnabled && <TableOfContents headings={tocHeadings} variant="sidebar" />}
+  </div>
+</BaseLayout>
+
+<style>
+  .docs-shell {
+    max-width: 1536px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: stretch;
+    flex: 1;
+  }
+
+  .post-main {
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-lg) var(--space-xl) var(--space-2xl);
+  }
+
+  .post-article-wrap {
+    max-width: var(--content-width);
+    margin: 0 auto;
+  }
+
+  .post-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    margin-bottom: var(--space-md);
+  }
+
+  .breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+
+  .breadcrumb a {
+    color: var(--text-secondary);
+  }
+
+  .breadcrumb a:hover {
+    color: var(--accent);
+  }
+
+  .post-header {
+    padding-bottom: var(--space-lg);
+    margin-bottom: var(--space-lg);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .post-title-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .post-title-row .pill-badge {
+    margin-top: 7px;
+    flex-shrink: 0;
+  }
+
+  .post-title {
+    margin: 0;
+    font-size: clamp(1.7rem, 3vw, 2.35rem);
+    font-weight: 700;
+    line-height: 1.24;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .post-lead {
+    margin: 0 0 14px;
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .post-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .post-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+
+  .post-pager {
+    margin-top: var(--space-2xl);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--border-subtle);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .pager-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .pager-card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+  }
+
+  .pager-card.is-next {
+    text-align: right;
+  }
+
+  .pager-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .pager-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  @media (max-width: 1024px) {
+    .post-main {
+      padding: var(--space-lg) var(--space-md) var(--space-2xl);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .post-title-row {
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .post-title-row .pill-badge {
+      margin-top: 0;
+    }
+
+    .post-pager {
+      grid-template-columns: 1fr;
+    }
+
+    .pager-card.is-next {
+      text-align: left;
+    }
+  }
+</style>

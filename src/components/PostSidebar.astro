@@ -1,0 +1,272 @@
+---
+import { getPostSlug, getPostUrl, type BlogPost } from '../utils/posts';
+import { withBase } from '../utils/url';
+
+interface Props {
+  currentPost: BlogPost;
+  seriesPosts: BlogPost[];
+  relatedPosts: BlogPost[];
+  relatedLabel?: string;
+  variant?: 'sidebar' | 'mobile';
+}
+
+const {
+  currentPost,
+  seriesPosts,
+  relatedPosts,
+  relatedLabel,
+  variant = 'sidebar',
+} = Astro.props;
+const currentSlug = getPostSlug(currentPost);
+const isSeriesMode = Boolean(currentPost.data.series && seriesPosts.length > 0);
+const listTitle = isSeriesMode
+  ? `系列：${currentPost.data.series}`
+  : relatedLabel || (currentPost.data.category ? `同分类：${currentPost.data.category}` : '近期文章');
+const items = isSeriesMode ? seriesPosts : relatedPosts;
+---
+
+{variant === 'mobile' ? (
+  <details class="mobile-context-nav" data-pagefind-ignore>
+    <summary class="mobile-context-summary">
+      <span>
+        <strong>{listTitle}</strong>
+        <small>{items.length} 篇</small>
+      </span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="m6 9 6 6 6-6"></path>
+      </svg>
+    </summary>
+    <ul class="mobile-context-list">
+      {items.map((item, index) => {
+        const active = getPostSlug(item) === currentSlug;
+        return (
+          <li>
+            <a
+              href={getPostUrl(item)}
+              class:list={['mobile-context-link', { 'is-active': active }]}
+              aria-current={active ? 'page' : undefined}
+            >
+              {isSeriesMode && (
+                <span class="chapter-num">{String(index + 1).padStart(2, '0')}</span>
+              )}
+              <span>{item.data.title}</span>
+            </a>
+          </li>
+        );
+      })}
+    </ul>
+  </details>
+) : (
+  <aside class="post-sidebar" aria-label="文章侧边导航">
+    <div class="sidebar-sticky">
+      <div class="sidebar-group">
+        <div class="sidebar-heading">
+          <span>{listTitle}</span>
+          <span class="sidebar-count">{items.length} 篇</span>
+        </div>
+
+        <ul class="sidebar-list">
+          {items.map((item, index) => {
+            const active = getPostSlug(item) === currentSlug;
+            return (
+              <li>
+                <a
+                  href={getPostUrl(item)}
+                  class:list={['sidebar-link', { 'is-active': active }]}
+                  aria-current={active ? 'page' : undefined}
+                >
+                  {isSeriesMode && (
+                    <span class="chapter-num">{String(index + 1).padStart(2, '0')}</span>
+                  )}
+                  <span class="chapter-title">{item.data.title}</span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <div class="sidebar-group sidebar-quick">
+        <div class="sidebar-heading">快速切换</div>
+        <ul class="sidebar-list">
+          <li><a href={withBase('/posts/')} class="sidebar-link">全部文章</a></li>
+          <li><a href={withBase('/series/')} class="sidebar-link">全部系列专题</a></li>
+          <li><a href={withBase('/archives/')} class="sidebar-link">时间线归档</a></li>
+        </ul>
+      </div>
+    </div>
+  </aside>
+)}
+
+<style>
+  .post-sidebar {
+    width: var(--sidebar-width);
+    flex-shrink: 0;
+    border-right: 1px solid var(--border-subtle);
+    background: var(--bg-sidebar);
+  }
+
+  .sidebar-sticky {
+    position: sticky;
+    top: var(--nav-height);
+    max-height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-lg);
+  }
+
+  .sidebar-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 10px 8px;
+    font-size: 0.76rem;
+    font-weight: 650;
+    letter-spacing: 0.03em;
+    color: var(--text-muted);
+    text-transform: uppercase;
+  }
+
+  .sidebar-count {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-chip);
+    color: var(--text-secondary);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sidebar-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .sidebar-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .sidebar-link:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .sidebar-link.is-active {
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .chapter-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    opacity: 0.75;
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+
+  .chapter-title {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .sidebar-quick {
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .mobile-context-nav {
+    display: none;
+    margin-bottom: 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .mobile-context-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 14px;
+    color: var(--text-primary);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .mobile-context-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobile-context-summary > span {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .mobile-context-summary strong {
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .mobile-context-summary small {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .mobile-context-list {
+    list-style: none;
+    margin: 0;
+    padding: 6px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .mobile-context-link {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: var(--radius-sm);
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-secondary);
+  }
+
+  .mobile-context-link.is-active {
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  @media (max-width: 1024px) {
+    .post-sidebar {
+      display: none;
+    }
+
+    .mobile-context-nav {
+      display: block;
+    }
+  }
+</style>

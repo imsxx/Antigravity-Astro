@@ -1,0 +1,81 @@
+---
+title: "轻量服务器 Docker Compose 自建服务运维清单"
+summary: "演示 MDX 多标签页（Tabs）与语义提示框（Callout）在运维实战文章中的使用方式，涵盖目录规范、日志轮转与备份脚本。"
+date: 2026-12-18
+category: "运维自建"
+tags: ["Docker", "Linux", "自建服务"]
+---
+
+import Callout from '../../components/mdx/Callout.astro';
+import Tabs from '../../components/mdx/Tabs.astro';
+import TabItem from '../../components/mdx/TabItem.astro';
+
+在小内存 VPS 上维护多个自建服务时，最影响长期可维护性的往往不是容器镜像本身，而是目录结构散乱、日志撑爆磁盘以及缺少统一备份入口。
+
+<Callout type="caution" title="先限制容器日志体积">
+  Docker 默认的 <code>json-file</code> 日志驱动不会自动轮转，高频报错的容器几周就能把 20GB 系统盘写满。上线任何服务前务必配置 <code>max-size</code> 与 <code>max-file</code>。
+</Callout>
+
+## 推荐的宿主机目录规范
+
+把所有 Compose 编排文件和数据卷统一收口到 `/srv/docker/` 下，整机迁移时只需打包一个目录：
+
+```text
+/srv/docker/
+├── caddy/
+│   ├── compose.yml
+│   └── Caddyfile
+├── uptime-kuma/
+│   ├── compose.yml
+│   └── data/
+└── scripts/
+    └── backup.sh
+```
+
+## 常用维护命令（按系统切换）
+
+<Tabs syncKey="os">
+  <TabItem label="Linux (Bash)">
+```bash
+# 查看各容器实时资源占用（不刷屏）
+docker stats --no-stream --format "table {{.Name}}\t{{.CPUPerc}}\t{{.MemUsage}}"
+
+# 拉取新镜像并平滑重建
+docker compose pull && docker compose up -d --remove-orphans
+
+# 清理悬空镜像与构建缓存
+docker image prune -f
+```
+  </TabItem>
+  <TabItem label="Windows (PowerShell)">
+```powershell
+# 通过 SSH 远程检查容器资源占用
+ssh my-vps "docker stats --no-stream --format 'table {{.Name}}`t{{.CPUPerc}}`t{{.MemUsage}}'"
+
+# 远程执行平滑升级
+ssh my-vps "cd /srv/docker/caddy && docker compose pull && docker compose up -d"
+```
+  </TabItem>
+</Tabs>
+
+## 在 Compose 中显式约束资源与日志
+
+```yaml
+services:
+  app:
+    image: example/service:latest
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+```
+
+<Callout type="tip" title="备份验证比备份脚本更重要">
+  定期把备份包拉到本地或测试机做一次实际解压与启动演练，确认 SQLite / PostgreSQL 数据没有在热拷贝时损坏。
+</Callout>

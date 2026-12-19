@@ -1,0 +1,89 @@
+---
+interface Props {
+  markdownUrl: string;
+}
+
+const { markdownUrl } = Astro.props;
+---
+
+<div class="md-actions" data-md-actions data-md-url={markdownUrl} data-pagefind-ignore>
+  <button type="button" class="md-btn" data-copy-md>
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect>
+      <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+    </svg>
+    <span data-copy-label>Copy Markdown</span>
+  </button>
+  <a href={markdownUrl} target="_blank" rel="noopener" class="md-btn">
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+      <polyline points="14 2 14 8 20 8"></polyline>
+    </svg>
+    <span>View Markdown</span>
+  </a>
+</div>
+
+<style>
+  .md-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .md-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.78rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+
+  .md-btn:hover {
+    color: var(--text-primary);
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+  }
+
+  .md-btn.is-copied {
+    color: var(--callout-tip-text);
+    border-color: var(--callout-tip-border);
+    background: var(--callout-tip-bg);
+  }
+</style>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-md-actions]').forEach((wrap) => {
+    const btn = wrap.querySelector<HTMLButtonElement>('[data-copy-md]');
+    const label = wrap.querySelector<HTMLElement>('[data-copy-label]');
+    const url = wrap.dataset.mdUrl;
+    if (!btn || !label || !url) return;
+
+    btn.addEventListener('click', async () => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('fetch failed');
+        const text = await res.text();
+        await navigator.clipboard.writeText(text);
+        btn.classList.add('is-copied');
+        label.textContent = '已复制 Markdown';
+        window.setTimeout(() => {
+          btn.classList.remove('is-copied');
+          label.textContent = 'Copy Markdown';
+        }, 2000);
+      } catch {
+        label.textContent = '复制失败';
+        window.setTimeout(() => {
+          label.textContent = 'Copy Markdown';
+        }, 2000);
+      }
+    });
+  });
+</script>

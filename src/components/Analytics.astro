@@ -1,0 +1,51 @@
+---
+import { siteConfig } from '../config/site';
+
+const { provider, umami, google, clarity } = siteConfig.analytics;
+const umamiSrc = umami.src || 'https://cloud.umami.is/script.js';
+---
+
+{provider === 'umami' && umami.id && (
+  <script
+    is:inline
+    defer
+    src={umamiSrc}
+    data-website-id={umami.id}
+    data-domains={umami.domains || undefined}
+  ></script>
+)}
+
+{provider === 'google' && google.id && (
+  <>
+    <script
+      is:inline
+      async
+      src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(google.id)}`}
+    ></script>
+    <script is:inline define:vars={{ googleAnalyticsId: google.id }}>
+      window.dataLayer = window.dataLayer || [];
+      function gtag() {
+        window.dataLayer.push(arguments);
+      }
+      gtag('js', new Date());
+      gtag('config', googleAnalyticsId);
+    </script>
+  </>
+)}
+
+{provider === 'clarity' && clarity.id && (
+  <script is:inline define:vars={{ clarityId: clarity.id }}>
+    (function (c, l, a, r, i, t, y) {
+      c[a] =
+        c[a] ||
+        function () {
+          (c[a].q = c[a].q || []).push(arguments);
+        };
+      t = l.createElement(r);
+      t.async = 1;
+      t.src = 'https://www.clarity.ms/tag/' + i;
+      y = l.getElementsByTagName(r)[0];
+      y.parentNode.insertBefore(t, y);
+    })(window, document, 'clarity', 'script', clarityId);
+  </script>
+)}

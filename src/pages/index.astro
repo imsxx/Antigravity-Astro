@@ -1,0 +1,201 @@
+---
+import ListLayout from '../layouts/ListLayout.astro';
+import PostCard from '../components/PostCard.astro';
+import { siteConfig } from '../config/site';
+import { getPublishedPosts } from '../utils/posts';
+import { withBase } from '../utils/url';
+
+const posts = await getPublishedPosts();
+const recentPosts = posts.slice(0, siteConfig.home.recentPostsCount);
+---
+
+<ListLayout description={siteConfig.description}>
+  <section class="hero">
+    <span class="pill-badge is-accent">{siteConfig.hero.eyebrow}</span>
+    <h1 class="hero-title">{siteConfig.hero.title}</h1>
+    <p class="hero-desc">{siteConfig.hero.description}</p>
+    <div class="hero-actions">
+      <a href={withBase('/posts/')} class="btn-primary">浏览全部文章</a>
+      <a href={withBase('/series/')} class="btn-secondary">查看系列专题</a>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>精选专题与入口</h2>
+      <a href={withBase('/series/')} class="section-more">全部系列 →</a>
+    </div>
+    <div class="featured-grid">
+      {siteConfig.featuredCards.map((card) => (
+        <a href={withBase(card.href)} class="featured-card">
+          <span class="pill-badge">{card.badge}</span>
+          <h3>{card.title}</h3>
+          <p>{card.description}</p>
+          <span class="featured-cta">进入阅读 →</span>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <h2>最近文章</h2>
+      <a href={withBase('/posts/')} class="section-more">查看全部 ({posts.length}) →</a>
+    </div>
+    <div class="post-list">
+      {recentPosts.map((post) => (
+        <PostCard post={post} />
+      ))}
+    </div>
+  </section>
+</ListLayout>
+
+<style>
+  .hero {
+    padding: var(--space-lg) 0 var(--space-xl);
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: var(--space-xl);
+  }
+
+  .hero-title {
+    margin: 14px 0 12px;
+    font-size: clamp(1.9rem, 4vw, 2.85rem);
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    max-width: 24ch;
+  }
+
+  .hero-desc {
+    margin: 0 0 22px;
+    max-width: 66ch;
+    font-size: 1.02rem;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .hero-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 20px;
+    border-radius: var(--radius-pill);
+    font-size: 0.9rem;
+    font-weight: 550;
+    transition: all 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--text-primary);
+    color: var(--text-invert);
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+  }
+
+  .section + .section {
+    margin-top: var(--space-2xl);
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: var(--space-md);
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 650;
+    letter-spacing: -0.01em;
+  }
+
+  .section-more {
+    font-size: 0.86rem;
+    color: var(--accent);
+    font-weight: 500;
+  }
+
+  .section-more:hover {
+    text-decoration: underline;
+  }
+
+  .featured-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+
+  .featured-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    transition: all 0.16s ease;
+  }
+
+  .featured-card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+    transform: translateY(-1px);
+  }
+
+  .featured-card h3 {
+    margin: 2px 0 0;
+    font-size: 1.05rem;
+    font-weight: 650;
+    color: var(--text-primary);
+  }
+
+  .featured-card p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+    flex: 1;
+  }
+
+  .featured-cta {
+    font-size: 0.84rem;
+    font-weight: 550;
+    color: var(--accent);
+  }
+
+  .post-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  @media (max-width: 900px) {
+    .featured-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

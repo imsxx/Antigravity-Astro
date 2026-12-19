@@ -1,0 +1,113 @@
+---
+import { withBase } from '../utils/url';
+
+interface Props {
+  currentPage: number;
+  totalPages: number;
+  basePath?: string;
+}
+
+const { currentPage, totalPages, basePath = '/posts/' } = Astro.props;
+const normalizedBase = basePath.endsWith('/') ? basePath : `${basePath}/`;
+const pageHref = (page: number) =>
+  withBase(page <= 1 ? normalizedBase : `${normalizedBase}page/${page}/`);
+const pages = Array.from({ length: totalPages }, (_, index) => index + 1);
+---
+
+{totalPages > 1 && (
+  <nav class="pagination" aria-label="文章分页">
+    {currentPage > 1 ? (
+      <a class="pagination-arrow" href={pageHref(currentPage - 1)} rel="prev">
+        ← 上一页
+      </a>
+    ) : (
+      <span class="pagination-arrow is-disabled" aria-disabled="true">← 上一页</span>
+    )}
+
+    <div class="pagination-pages">
+      {pages.map((page) => (
+        <a
+          href={pageHref(page)}
+          class:list={['pagination-page', { 'is-active': page === currentPage }]}
+          aria-current={page === currentPage ? 'page' : undefined}
+        >
+          {page}
+        </a>
+      ))}
+    </div>
+
+    {currentPage < totalPages ? (
+      <a class="pagination-arrow" href={pageHref(currentPage + 1)} rel="next">
+        下一页 →
+      </a>
+    ) : (
+      <span class="pagination-arrow is-disabled" aria-disabled="true">下一页 →</span>
+    )}
+  </nav>
+)}
+
+<style>
+  .pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-top: var(--space-xl);
+    padding-top: var(--space-lg);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .pagination-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pagination-arrow,
+  .pagination-page {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 36px;
+    height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    background: var(--bg-surface);
+    color: var(--text-secondary);
+    font-size: 0.84rem;
+    font-weight: 550;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .pagination-arrow:hover,
+  .pagination-page:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .pagination-page.is-active {
+    border-color: transparent;
+    background: var(--accent);
+    color: var(--text-invert);
+  }
+
+  .pagination-arrow.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 560px) {
+    .pagination {
+      flex-wrap: wrap;
+    }
+
+    .pagination-pages {
+      order: -1;
+      width: 100%;
+    }
+  }
+</style>

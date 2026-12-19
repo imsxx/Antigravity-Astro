@@ -1,0 +1,48 @@
+---
+import ListLayout from '../../../layouts/ListLayout.astro';
+import PostsListing from '../../../components/PostsListing.astro';
+import { siteConfig } from '../../../config/site';
+import { getPublishedPosts, type BlogPost } from '../../../utils/posts';
+
+export async function getStaticPaths() {
+  const allPosts = await getPublishedPosts();
+  const pageSize = siteConfig.pagination.pageSize;
+  const totalPages = Math.ceil(allPosts.length / pageSize);
+
+  return Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => {
+    const currentPage = index + 2;
+    return {
+      params: { page: String(currentPage) },
+      props: {
+        posts: allPosts.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+        totalPosts: allPosts.length,
+        currentPage,
+        totalPages,
+      },
+    };
+  });
+}
+
+interface Props {
+  posts: BlogPost[];
+  totalPosts: number;
+  currentPage: number;
+  totalPages: number;
+}
+
+const { posts, totalPosts, currentPage, totalPages } = Astro.props;
+const allPosts = await getPublishedPosts();
+---
+
+<ListLayout
+  title={`全部文章 · 第 ${currentPage} 页`}
+  description={`全部技术文章与排障笔记，第 ${currentPage} 页。`}
+>
+  <PostsListing
+    posts={posts}
+    allPosts={allPosts}
+    totalPosts={totalPosts}
+    currentPage={currentPage}
+    totalPages={totalPages}
+  />
+</ListLayout>

@@ -1,0 +1,107 @@
+---
+import { siteConfig } from '../config/site';
+
+const { enabled, provider, giscus } = siteConfig.comments;
+const isReady =
+  enabled &&
+  provider === 'giscus' &&
+  Boolean(giscus.repo.trim()) &&
+  Boolean(giscus.repoId.trim()) &&
+  Boolean(giscus.category.trim()) &&
+  Boolean(giscus.categoryId.trim());
+---
+
+{isReady && (
+  <section class="comments-section" data-pagefind-ignore>
+    <div class="comments-heading">
+      <span class="comments-kicker">Discussion</span>
+      <h2>评论</h2>
+    </div>
+    <div
+      class="giscus"
+      data-giscus-host
+      data-repo={giscus.repo}
+      data-repo-id={giscus.repoId}
+      data-category={giscus.category}
+      data-category-id={giscus.categoryId}
+      data-mapping={giscus.mapping}
+      data-strict={giscus.strict}
+      data-reactions-enabled={giscus.reactionsEnabled}
+      data-emit-metadata={giscus.emitMetadata}
+      data-input-position={giscus.inputPosition}
+      data-lang={giscus.lang}
+      data-giscus-theme={giscus.theme}
+    ></div>
+  </section>
+)}
+
+<style>
+  .comments-section {
+    margin-top: var(--space-2xl);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .comments-heading {
+    margin-bottom: var(--space-md);
+  }
+
+  .comments-kicker {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.72rem;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .comments-heading h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 650;
+  }
+</style>
+
+<script>
+  const host = document.querySelector<HTMLElement>('[data-giscus-host]');
+
+  if (host && !host.dataset.loaded) {
+    host.dataset.loaded = 'true';
+
+    const resolveTheme = () => {
+      const resolved = document.documentElement.getAttribute('data-theme');
+      if (resolved === 'dark' || resolved === 'light') return resolved;
+      return host.dataset.giscusTheme || 'preferred_color_scheme';
+    };
+
+    const script = document.createElement('script');
+    script.src = 'https://giscus.app/client.js';
+    script.async = true;
+    script.crossOrigin = 'anonymous';
+    script.dataset.repo = host.dataset.repo || '';
+    script.dataset.repoId = host.dataset.repoId || '';
+    script.dataset.category = host.dataset.category || '';
+    script.dataset.categoryId = host.dataset.categoryId || '';
+    script.dataset.mapping = host.dataset.mapping || 'pathname';
+    script.dataset.strict = host.dataset.strict || '0';
+    script.dataset.reactionsEnabled = host.dataset.reactionsEnabled || '1';
+    script.dataset.emitMetadata = host.dataset.emitMetadata || '0';
+    script.dataset.inputPosition = host.dataset.inputPosition || 'bottom';
+    script.dataset.lang = host.dataset.lang || 'zh-CN';
+    script.dataset.theme = resolveTheme();
+    host.appendChild(script);
+
+    const observer = new MutationObserver(() => {
+      const iframe = host.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
+      iframe?.contentWindow?.postMessage(
+        { giscus: { setConfig: { theme: resolveTheme() } } },
+        'https://giscus.app'
+      );
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+  }
+</script>

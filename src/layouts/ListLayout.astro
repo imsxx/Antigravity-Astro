@@ -1,0 +1,24 @@
+---
+import BaseLayout from './BaseLayout.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+  <main class="list-main">
+    <div class="container-wide">
+      <slot />
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  .list-main {
+    padding: var(--space-xl) 0 var(--space-2xl);
+  }
+</style>

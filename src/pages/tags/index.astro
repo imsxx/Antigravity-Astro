@@ -1,0 +1,76 @@
+---
+import ListLayout from '../../layouts/ListLayout.astro';
+import { getAllTagsMap, getChronologicalPosts } from '../../utils/posts';
+import { withBase } from '../../utils/url';
+
+const posts = await getChronologicalPosts();
+const tags = getAllTagsMap(posts);
+---
+
+<ListLayout title="标签" description="按技术关键词与标签检索文章。">
+  <header class="page-head">
+    <h1>标签索引</h1>
+    <p>共 {tags.length} 个标签。</p>
+  </header>
+
+  <div class="tag-cloud">
+    {tags.map((tag) => (
+      <a href={withBase(`/tags/${tag.slug}/`)} class="tag-pill">
+        <span>#{tag.name}</span>
+        <span class="tag-count">{tag.posts.length}</span>
+      </a>
+    ))}
+  </div>
+</ListLayout>
+
+<style>
+  .page-head {
+    margin-bottom: var(--space-lg);
+  }
+
+  .page-head h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  .page-head p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .tag-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tag-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    font-size: 0.9rem;
+    color: var(--text-primary);
+    transition: all 0.14s ease;
+  }
+
+  .tag-pill:hover {
+    border-color: var(--accent);
+    background: var(--accent-tint);
+    color: var(--accent);
+  }
+
+  .tag-count {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    padding: 1px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-page);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,132 @@
+---
+import {
+  estimateReadingTime,
+  formatDateCN,
+  getPostDate,
+  getPostSummary,
+  getPostUrl,
+  type BlogPost,
+} from '../utils/posts';
+import { slugifyTag, withBase } from '../utils/url';
+
+interface Props {
+  post: BlogPost;
+}
+
+const { post } = Astro.props;
+const url = getPostUrl(post);
+const mins = estimateReadingTime(post.body);
+const summary = getPostSummary(post);
+const published = getPostDate(post);
+---
+
+<article class="post-card">
+  <div class="post-card-top">
+    <div class="post-card-badges">
+      {post.data.category && <span class="pill-badge is-accent">{post.data.category}</span>}
+      {post.data.pinned && <span class="pill-badge">置顶</span>}
+    </div>
+    <div class="post-card-meta">
+      {post.data.series && <span class="post-card-series">系列 · {post.data.series}</span>}
+      <time datetime={published.toISOString()}>{formatDateCN(published)}</time>
+      <span aria-hidden="true">·</span>
+      <span>约 {mins} 分钟</span>
+    </div>
+  </div>
+
+  <h3 class="post-card-title">
+    <a href={url}>{post.data.title}</a>
+  </h3>
+
+  {summary && <p class="post-card-desc">{summary}</p>}
+
+  {post.data.tags.length > 0 && (
+    <div class="post-card-tags">
+      {post.data.tags.map((tag) => (
+        <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="tag-chip">
+          #{tag}
+        </a>
+      ))}
+    </div>
+  )}
+</article>
+
+<style>
+  .post-card {
+    padding: 20px 22px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-page);
+    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .post-card:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .post-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 10px;
+  }
+
+  .post-card-badges {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .post-card-meta {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .post-card-series {
+    color: var(--text-secondary);
+  }
+
+  .post-card-title {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.01em;
+  }
+
+  .post-card-title a:hover {
+    color: var(--accent);
+  }
+
+  .post-card-desc {
+    margin: 0 0 12px;
+    font-size: 0.93rem;
+    line-height: 1.65;
+    color: var(--text-secondary);
+  }
+
+  .post-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag-chip {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    transition: color 0.14s ease;
+  }
+
+  .tag-chip:hover {
+    color: var(--accent);
+  }
+</style>

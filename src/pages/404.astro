@@ -1,0 +1,84 @@
+---
+import ListLayout from '../layouts/ListLayout.astro';
+import { withBase } from '../utils/url';
+---
+
+<ListLayout title="页面未找到" description="你访问的页面不存在或已移动。">
+  <section class="not-found">
+    <span class="pill-badge is-accent">404</span>
+    <h1>页面未找到</h1>
+    <p>你访问的地址不存在、已更名或暂时不可用。可以返回首页，或按 <kbd>Ctrl+K</kbd> 检索全站文章。</p>
+    <div class="not-found-actions">
+      <a href={withBase('/')} class="btn-primary">返回首页</a>
+      <a href={withBase('/posts/')} class="btn-secondary">浏览全部文章</a>
+    </div>
+  </section>
+</ListLayout>
+
+<style>
+  .not-found {
+    padding: var(--space-2xl) 0;
+    max-width: 38rem;
+  }
+
+  .not-found h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .not-found p {
+    margin: 0 0 22px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+  }
+
+  .not-found kbd {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 1px 6px;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .not-found-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 20px;
+    border-radius: var(--radius-pill);
+    font-size: 0.9rem;
+    font-weight: 550;
+    transition: all 0.15s ease;
+  }
+
+  .btn-primary {
+    background: var(--text-primary);
+    color: var(--text-invert);
+  }
+
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+
+  .btn-secondary {
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-hover);
+  }
+</style>

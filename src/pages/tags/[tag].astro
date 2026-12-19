@@ -1,0 +1,66 @@
+---
+import ListLayout from '../../layouts/ListLayout.astro';
+import PostCard from '../../components/PostCard.astro';
+import { getAllTagsMap, getChronologicalPosts, type BlogPost } from '../../utils/posts';
+import { withBase } from '../../utils/url';
+
+export async function getStaticPaths() {
+  const posts = await getChronologicalPosts();
+  const tags = getAllTagsMap(posts);
+  return tags.map((tag) => ({
+    params: { tag: tag.slug },
+    props: { tag: tag.name, posts: tag.posts },
+  }));
+}
+
+interface Props {
+  tag: string;
+  posts: BlogPost[];
+}
+
+const { tag, posts } = Astro.props;
+---
+
+<ListLayout title={`标签：#${tag}`} description={`包含标签 #${tag} 的全部文章。`}>
+  <header class="page-head">
+    <a href={withBase('/tags/')} class="back-link">← 返回全部标签</a>
+    <h1>#{tag}</h1>
+    <p>共 {posts.length} 篇相关文章。</p>
+  </header>
+
+  <div class="post-list">
+    {posts.map((post) => (
+      <PostCard post={post} />
+    ))}
+  </div>
+</ListLayout>
+
+<style>
+  .page-head {
+    margin-bottom: var(--space-lg);
+  }
+
+  .back-link {
+    display: inline-block;
+    margin-bottom: 10px;
+    font-size: 0.85rem;
+    color: var(--accent);
+  }
+
+  .page-head h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  .page-head p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .post-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+</style>

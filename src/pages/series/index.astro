@@ -1,0 +1,126 @@
+---
+import ListLayout from '../../layouts/ListLayout.astro';
+import { getAllSeriesMap, getChronologicalPosts, getPostUrl } from '../../utils/posts';
+
+const posts = await getChronologicalPosts();
+const seriesMap = getAllSeriesMap(posts);
+---
+
+<ListLayout title="系列专题" description="成体系的技术系列文章，支持文章页左侧文档目录树连贯阅读。">
+  <header class="page-head">
+    <h1>系列专题</h1>
+    <p>打开任意系列文章后，左侧栏会自动切换为该系列的文档目录树。</p>
+  </header>
+
+  {seriesMap.size === 0 ? (
+    <p class="empty-tip">暂无系列文章。在文章 Frontmatter 中添加 <code>series</code> 字段即可自动归组。</p>
+  ) : (
+    <div class="series-grid">
+      {[...seriesMap.entries()].map(([name, list]) => (
+        <section class="series-card">
+          <div class="series-head">
+            <h2>{name}</h2>
+            <span class="pill-badge is-accent">{list.length} 篇</span>
+          </div>
+          <ol class="series-chapters">
+            {list.map((post, idx) => (
+              <li>
+                <a href={getPostUrl(post)}>
+                  <span class="idx">{String(idx + 1).padStart(2, '0')}</span>
+                  <span>{post.data.title}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
+    </div>
+  )}
+</ListLayout>
+
+<style>
+  .page-head {
+    margin-bottom: var(--space-lg);
+  }
+
+  .page-head h1 {
+    margin: 0 0 8px;
+    font-size: 2rem;
+    font-weight: 700;
+  }
+
+  .page-head p {
+    margin: 0;
+    color: var(--text-secondary);
+  }
+
+  .series-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .series-card {
+    padding: 20px 22px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .series-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .series-head h2 {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 650;
+  }
+
+  .series-chapters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .series-chapters a {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 6px 8px;
+    border-radius: var(--radius-sm);
+    font-size: 0.92rem;
+    color: var(--text-secondary);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .series-chapters a:hover {
+    background: var(--bg-surface-hover);
+    color: var(--accent);
+  }
+
+  .idx {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .empty-tip {
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 768px) {
+    .series-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

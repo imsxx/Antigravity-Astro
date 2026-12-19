@@ -1,0 +1,21 @@
+---
+import ListLayout from '../../layouts/ListLayout.astro';
+import PostsListing from '../../components/PostsListing.astro';
+import { siteConfig } from '../../config/site';
+import { getPublishedPosts } from '../../utils/posts';
+
+const allPosts = await getPublishedPosts();
+const pageSize = siteConfig.pagination.pageSize;
+const totalPages = Math.max(1, Math.ceil(allPosts.length / pageSize));
+const posts = allPosts.slice(0, pageSize);
+---
+
+<ListLayout title="全部文章" description="按分类浏览全部技术文章与排障笔记。">
+  <PostsListing
+    posts={posts}
+    allPosts={allPosts}
+    totalPosts={allPosts.length}
+    currentPage={1}
+    totalPages={totalPages}
+  />
+</ListLayout>
