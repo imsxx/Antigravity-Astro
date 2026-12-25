@@ -1,7 +1,8 @@
 ---
-import PostCard from './PostCard.astro';
 import Pagination from './Pagination.astro';
-import type { BlogPost } from '../utils/posts';
+import PostCard from './PostCard.astro';
+import { getAllTagsMap, getPostSlug, type BlogPost } from '../utils/posts';
+import { withBase } from '../utils/url';
 
 interface Props {
   posts: BlogPost[];
@@ -16,27 +17,37 @@ const categories = [
   ...new Set(
     allPosts
       .map((post) => post.data.category)
-      .filter((category): category is string => Boolean(category))
+      .filter((category): category is string => Boolean(category)),
   ),
 ].sort((a, b) => a.localeCompare(b, 'zh-CN'));
+const pageTags = getAllTagsMap(posts).slice(0, 8);
 const pageTitle = currentPage > 1 ? `全部文章 · 第 ${currentPage} 页` : '全部文章';
 ---
+
+<div class="cl-topbar">
+  <nav class="cl-breadcrumb" aria-label="面包屑导航">
+    <a href={withBase('/')}>首页</a>
+    <span aria-hidden="true">›</span>
+    <span class="is-current">文章</span>
+  </nav>
+  <a href={withBase('/rss.xml')} class="cl-pill-action">RSS 订阅</a>
+</div>
 
 <header class="page-head">
   <h1>{pageTitle}</h1>
   <p>
-    共 {totalPosts} 篇文章{categories.length >= 2 ? '，支持分类筛选，或按 ' : '，按 '}
-    <kbd>Ctrl+K</kbd> 全文检索。
+    共 {totalPosts} 篇文章，按时间线倒序展示{categories.length >= 2 ? '，支持分类与标签筛选，或按 ' : '，支持标签筛选或按 '}
+    <kbd>Ctrl K</kbd> 全文检索。
   </p>
 </header>
 
 {categories.length >= 2 && (
-  <div class="cat-filter-bar" role="tablist" aria-label="文章分类筛选">
+  <div class="cl-tab-bar" role="tablist" aria-label="文章分类筛选">
     {['全部', ...categories].map((category, index) => (
       <button
         type="button"
         role="tab"
-        class:list={['cat-btn', { 'is-active': index === 0 }]}
+        class:list={['cl-tab', { 'is-active': index === 0 }]}
         aria-selected={index === 0 ? 'true' : 'false'}
         data-cat-btn={category}
       >
@@ -46,11 +57,44 @@ const pageTitle = currentPage > 1 ? `全部文章 · 第 ${currentPage} 页` : '
   </div>
 )}
 
+{pageTags.length > 0 && (
+  <div class="cl-filter-bar" aria-label="本页标签筛选">
+    <div class="cl-filter-pills">
+      <button
+        type="button"
+        class="cl-filter-pill is-active"
+        aria-pressed="true"
+        data-list-tag="all"
+      >
+        全部标签
+      </button>
+      {pageTags.map((tag) => (
+        <button
+          type="button"
+          class="cl-filter-pill"
+          aria-pressed="false"
+          data-list-tag={tag.name}
+        >
+          {tag.name}
+        </button>
+      ))}
+    </div>
+    <a href={withBase('/archives/')} class="cl-filter-more">按年份归档 →</a>
+  </div>
+)}
+
 {posts.length > 0 ? (
-  <div class="post-list" data-posts-container>
-    {posts.map((post) => (
-      <div data-post-cat={post.data.category ?? ''}>
-        <PostCard post={post} />
+  <div class="cl-timeline" data-posts-container>
+    {posts.map((post, index) => (
+      <div
+        data-post-cat={post.data.category ?? ''}
+        data-post-tags={post.data.tags.join('|')}
+      >
+        <PostCard
+          post={post}
+          isLatest={currentPage === 1 && index === 0 && !post.data.pinned}
+          anchorId={`post-${getPostSlug(post)}`}
+        />
       </div>
     ))}
   </div>
@@ -61,67 +105,182 @@ const pageTitle = currentPage > 1 ? `全部文章 · 第 ${currentPage} 页` : '
 <Pagination currentPage={currentPage} totalPages={totalPages} />
 
 <style>
+  .cl-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+    min-height: 30px;
+  }
+
+  .cl-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .cl-breadcrumb a {
+    color: var(--text-secondary);
+  }
+
+  .cl-breadcrumb a:hover {
+    color: var(--accent);
+  }
+
+  .cl-breadcrumb .is-current {
+    color: var(--text-secondary);
+  }
+
+  .cl-pill-action {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 500;
+    transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .cl-pill-action:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-3);
+    color: var(--text-primary);
+  }
+
   .page-head {
-    margin-bottom: var(--space-lg);
+    margin-bottom: 20px;
   }
 
   .page-head h1 {
-    margin: 0 0 8px;
-    font-size: 2rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+    font-size: clamp(1.875rem, 3.2vw, 2.5rem);
+    font-weight: 500;
+    line-height: 1.12;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
   }
 
   .page-head p {
     margin: 0;
     color: var(--text-secondary);
-    font-size: 0.95rem;
+    font-size: 0.9375rem;
+    line-height: 1.65;
   }
 
   .page-head kbd {
     font-family: var(--font-mono);
-    font-size: 0.8rem;
+    font-size: 0.75rem;
     padding: 1px 6px;
     border-radius: var(--radius-xs);
     border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
   }
 
-  .cat-filter-bar {
+  .cl-tab-bar {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    border-bottom: 1px solid var(--border-subtle);
+    margin-bottom: 14px;
+    overflow-x: auto;
+  }
+
+  .cl-tab {
+    position: relative;
+    padding: 8px 0 10px;
+    border: none;
+    background: transparent;
+    font-size: 0.875rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: var(--text-muted);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 0.14s ease;
+  }
+
+  .cl-tab:hover {
+    color: var(--text-primary);
+  }
+
+  .cl-tab.is-active {
+    color: var(--text-primary);
+  }
+
+  .cl-tab.is-active::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--accent);
+  }
+
+  .cl-filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    margin-bottom: 20px;
+  }
+
+  .cl-filter-pills {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: var(--space-lg);
+    gap: 6px;
   }
 
-  .cat-btn {
-    padding: 6px 14px;
+  .cl-filter-pill {
+    height: 28px;
+    padding: 0 12px;
     border-radius: var(--radius-pill);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
+    border: 1px solid var(--border-card);
+    background: transparent;
     color: var(--text-secondary);
-    font-size: 0.85rem;
+    font-size: 0.78125rem;
+    font-weight: 450;
     cursor: pointer;
-    transition: all 0.14s ease;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
   }
 
-  .cat-btn:hover {
+  .cl-filter-pill:hover {
     border-color: var(--border-strong);
     color: var(--text-primary);
   }
 
-  .cat-btn.is-active {
+  .cl-filter-pill.is-active {
+    border-color: var(--accent);
     background: var(--accent-tint);
     color: var(--accent);
-    border-color: transparent;
-    font-weight: 600;
+    font-weight: 500;
   }
 
-  .post-list {
+  .cl-filter-more {
+    font-size: 0.78125rem;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .cl-filter-more:hover {
+    text-decoration: underline;
+  }
+
+  .cl-timeline {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 1rem;
   }
 
   .empty-posts {
@@ -131,20 +290,43 @@ const pageTitle = currentPage > 1 ? `全部文章 · 第 ${currentPage} 页` : '
 </style>
 
 <script>
-  const buttons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+  const catButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-cat-btn]'));
+  const tagButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-list-tag]'));
   const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-post-cat]'));
 
-  buttons.forEach((button) => {
+  let activeCat = '全部';
+  let activeTag = 'all';
+
+  function applyFilters() {
+    cards.forEach((card) => {
+      const catMatch = activeCat === '全部' || card.dataset.postCat === activeCat;
+      const tags = (card.dataset.postTags || '').split('|');
+      const tagMatch = activeTag === 'all' || tags.includes(activeTag);
+      card.hidden = !(catMatch && tagMatch);
+    });
+  }
+
+  catButtons.forEach((button) => {
     button.addEventListener('click', () => {
-      const target = button.dataset.catBtn || '全部';
-      buttons.forEach((candidate) => {
+      activeCat = button.dataset.catBtn || '全部';
+      catButtons.forEach((candidate) => {
         const active = candidate === button;
         candidate.classList.toggle('is-active', active);
         candidate.setAttribute('aria-selected', String(active));
       });
-      cards.forEach((card) => {
-        card.hidden = target !== '全部' && card.dataset.postCat !== target;
+      applyFilters();
+    });
+  });
+
+  tagButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      activeTag = button.dataset.listTag || 'all';
+      tagButtons.forEach((candidate) => {
+        const active = candidate === button;
+        candidate.classList.toggle('is-active', active);
+        candidate.setAttribute('aria-pressed', String(active));
       });
+      applyFilters();
     });
   });
 </script>

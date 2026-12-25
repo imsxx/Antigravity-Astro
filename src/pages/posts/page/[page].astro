@@ -1,8 +1,14 @@
 ---
-import ListLayout from '../../../layouts/ListLayout.astro';
 import PostsListing from '../../../components/PostsListing.astro';
 import { siteConfig } from '../../../config/site';
-import { getPublishedPosts, type BlogPost } from '../../../utils/posts';
+import ListLayout, { type ListTocItem } from '../../../layouts/ListLayout.astro';
+import {
+  formatDate,
+  getPostDate,
+  getPostSlug,
+  getPublishedPosts,
+  type BlogPost,
+} from '../../../utils/posts';
 
 export async function getStaticPaths() {
   const allPosts = await getPublishedPosts();
@@ -32,11 +38,18 @@ interface Props {
 
 const { posts, totalPosts, currentPage, totalPages } = Astro.props;
 const allPosts = await getPublishedPosts();
+const tocItems: ListTocItem[] = posts.map((post) => ({
+  id: `post-${getPostSlug(post)}`,
+  label: post.data.title,
+  meta: formatDate(getPostDate(post)).slice(5),
+}));
 ---
 
 <ListLayout
   title={`全部文章 · 第 ${currentPage} 页`}
   description={`全部技术文章与排障笔记，第 ${currentPage} 页。`}
+  toc={tocItems}
+  tocTitle="本页文章"
 >
   <PostsListing
     posts={posts}

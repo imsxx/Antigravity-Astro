@@ -1,6 +1,7 @@
 ---
 import {
   estimateReadingTime,
+  formatDate,
   formatDateCN,
   getPostDate,
   getPostSummary,
@@ -11,122 +12,251 @@ import { slugifyTag, withBase } from '../utils/url';
 
 interface Props {
   post: BlogPost;
+  isLatest?: boolean;
+  anchorId?: string;
 }
 
-const { post } = Astro.props;
+const { post, isLatest = false, anchorId } = Astro.props;
 const url = getPostUrl(post);
 const mins = estimateReadingTime(post.body);
 const summary = getPostSummary(post);
 const published = getPostDate(post);
 ---
 
-<article class="post-card">
-  <div class="post-card-top">
-    <div class="post-card-badges">
-      {post.data.category && <span class="pill-badge is-accent">{post.data.category}</span>}
-      {post.data.pinned && <span class="pill-badge">置顶</span>}
+<article class="tl-row" id={anchorId}>
+  <div class="tl-left">
+    <div class="tl-date-row">
+      <a href={url} class="tl-date-tag">
+        <time datetime={published.toISOString()}>{formatDate(published)}</time>
+      </a>
+      {post.data.pinned ? (
+        <span class="tl-micro-badge is-pinned">置顶</span>
+      ) : isLatest ? (
+        <span class="tl-micro-badge">最新</span>
+      ) : null}
     </div>
-    <div class="post-card-meta">
-      {post.data.series && <span class="post-card-series">系列 · {post.data.series}</span>}
-      <time datetime={published.toISOString()}>{formatDateCN(published)}</time>
-      <span aria-hidden="true">·</span>
-      <span>约 {mins} 分钟</span>
+    <div class="tl-subdate">
+      <span>{formatDateCN(published)}</span>
+      <span class="tl-mins">约 {mins} 分钟</span>
     </div>
   </div>
 
-  <h3 class="post-card-title">
-    <a href={url}>{post.data.title}</a>
-  </h3>
+  <div class="tl-card">
+    <h3 class="tl-headline">
+      <a href={url} class="tl-title-link">{post.data.title}</a>
+    </h3>
 
-  {summary && <p class="post-card-desc">{summary}</p>}
+    {summary && <p class="tl-summary">{summary}</p>}
 
-  {post.data.tags.length > 0 && (
-    <div class="post-card-tags">
-      {post.data.tags.map((tag) => (
-        <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="tag-chip">
-          #{tag}
-        </a>
-      ))}
-    </div>
-  )}
+    {(post.data.category || post.data.series || post.data.tags.length > 0) && (
+      <div class="tl-footer">
+        <div class="tl-meta-chips">
+          {post.data.category && (
+            <span class="tl-cat-chip">{post.data.category}</span>
+          )}
+          {post.data.series && (
+            <a href={withBase('/series/')} class="tl-series-chip">
+              系列 · {post.data.series}
+            </a>
+          )}
+          {post.data.tags.slice(0, 4).map((tag) => (
+            <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="tl-tag-chip">
+              #{tag}
+            </a>
+          ))}
+        </div>
+        <a href={url} class="tl-read-more">阅读 →</a>
+      </div>
+    )}
+  </div>
 </article>
 
 <style>
-  .post-card {
-    padding: 20px 22px;
+  .tl-row {
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+    scroll-margin-top: calc(var(--nav-height) + 16px);
+  }
+
+  .tl-left {
+    padding-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tl-date-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .tl-date-tag {
+    font-family: var(--font-mono);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+    transition: color 0.14s ease;
+  }
+
+  .tl-date-tag:hover {
+    color: var(--accent);
+  }
+
+  .tl-micro-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 5px;
+    border-radius: var(--radius-xs);
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-size: 0.625rem;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+
+  .tl-micro-badge.is-pinned {
+    background: var(--accent-tint-strong);
+  }
+
+  .tl-subdate {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+
+  .tl-mins {
+    opacity: 0.85;
+  }
+
+  .tl-card {
+    padding: 1rem 1.25rem;
     border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-page);
-    transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
-  }
-
-  .post-card:hover {
-    border-color: var(--border-strong);
-    background: var(--bg-surface);
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
     box-shadow: var(--shadow-sm);
+    transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
   }
 
-  .post-card-top {
+  .tl-card:hover {
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-md);
+  }
+
+  .tl-headline {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    color: var(--text-primary);
+  }
+
+  .tl-title-link {
+    transition: color 0.14s ease;
+  }
+
+  .tl-title-link:hover {
+    color: var(--accent);
+  }
+
+  .tl-summary {
+    margin: 6px 0 0;
+    font-size: 0.84375rem;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .tl-footer {
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-subtle);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 8px 12px;
-    margin-bottom: 10px;
   }
 
-  .post-card-badges {
+  .tl-meta-chips {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: 6px;
   }
 
-  .post-card-meta {
+  .tl-cat-chip {
     display: inline-flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    font-size: 0.8rem;
-    color: var(--text-muted);
-  }
-
-  .post-card-series {
-    color: var(--text-secondary);
-  }
-
-  .post-card-title {
-    margin: 0 0 8px;
-    font-size: 1.2rem;
-    font-weight: 650;
-    line-height: 1.4;
-    letter-spacing: -0.01em;
-  }
-
-  .post-card-title a:hover {
+    padding: 1px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-tint);
     color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 500;
   }
 
-  .post-card-desc {
-    margin: 0 0 12px;
-    font-size: 0.93rem;
-    line-height: 1.65;
+  .tl-series-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-code-inline);
     color: var(--text-secondary);
+    font-size: 0.72rem;
+    transition: color 0.14s ease, background-color 0.14s ease;
   }
 
-  .post-card-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
+  .tl-series-chip:hover {
+    color: var(--text-primary);
+    background: var(--bg-chip-hover);
   }
 
-  .tag-chip {
-    font-size: 0.78rem;
+  .tl-tag-chip {
+    font-size: 0.75rem;
     color: var(--text-muted);
     transition: color 0.14s ease;
   }
 
-  .tag-chip:hover {
+  .tl-tag-chip:hover {
     color: var(--accent);
+  }
+
+  .tl-read-more {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .tl-read-more:hover {
+    text-decoration: underline;
+  }
+
+  @media (max-width: 768px) {
+    .tl-row {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+
+    .tl-left {
+      padding-top: 0;
+      flex-direction: row;
+      align-items: baseline;
+      justify-content: space-between;
+    }
+
+    .tl-subdate {
+      flex-direction: row;
+      gap: 8px;
+    }
   }
 </style>

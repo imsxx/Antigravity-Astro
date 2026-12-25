@@ -31,13 +31,13 @@ const year = new Date().getFullYear();
   .footer-inner {
     max-width: 1536px;
     margin: 0 auto;
-    padding: var(--space-lg);
+    padding: 28px var(--space-lg);
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
-    gap: 12px;
-    font-size: 0.84rem;
+    gap: 12px 20px;
+    font-size: 0.8125rem;
     color: var(--text-muted);
   }
 
@@ -49,7 +49,11 @@ const year = new Date().getFullYear();
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 16px;
+    gap: 18px;
+  }
+
+  .footer-links a {
+    transition: color 0.14s ease;
   }
 
   .footer-links a:hover {

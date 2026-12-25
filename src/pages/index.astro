@@ -1,201 +1,1084 @@
 ---
-import ListLayout from '../layouts/ListLayout.astro';
-import PostCard from '../components/PostCard.astro';
 import { siteConfig } from '../config/site';
-import { getPublishedPosts } from '../utils/posts';
-import { withBase } from '../utils/url';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  estimateReadingTime,
+  formatDate,
+  getAllSeriesMap,
+  getAllTagsMap,
+  getPostDate,
+  getPostSummary,
+  getPostUrl,
+  getPublishedPosts,
+} from '../utils/posts';
+import { slugifyTag, withBase } from '../utils/url';
 
 const posts = await getPublishedPosts();
-const recentPosts = posts.slice(0, siteConfig.home.recentPostsCount);
+const latestPost = posts[0];
+const recentPosts = posts.slice(0, Math.max(6, siteConfig.home.recentPostsCount));
+const seriesMap = getAllSeriesMap(posts);
+const seriesList = [...seriesMap.entries()].sort((a, b) => b[1].length - a[1].length);
+const topTags = getAllTagsMap(posts).slice(0, 8);
+
+const primarySeries = seriesList[0];
+const secondarySeries = seriesList.slice(1, 5);
+
+const coverPatterns = ['grid', 'dots', 'rings', 'waves'] as const;
 ---
 
-<ListLayout description={siteConfig.description}>
-  <section class="hero">
-    <span class="pill-badge is-accent">{siteConfig.hero.eyebrow}</span>
-    <h1 class="hero-title">{siteConfig.hero.title}</h1>
-    <p class="hero-desc">{siteConfig.hero.description}</p>
-    <div class="hero-actions">
-      <a href={withBase('/posts/')} class="btn-primary">浏览全部文章</a>
-      <a href={withBase('/series/')} class="btn-secondary">查看系列专题</a>
-    </div>
-  </section>
+<BaseLayout description={siteConfig.description}>
+  <main class="landing">
+    <div class="landing-backdrop" aria-hidden="true"></div>
 
-  <section class="section">
-    <div class="section-head">
-      <h2>精选专题与入口</h2>
-      <a href={withBase('/series/')} class="section-more">全部系列 →</a>
-    </div>
-    <div class="featured-grid">
-      {siteConfig.featuredCards.map((card) => (
-        <a href={withBase(card.href)} class="featured-card">
-          <span class="pill-badge">{card.badge}</span>
-          <h3>{card.title}</h3>
-          <p>{card.description}</p>
-          <span class="featured-cta">进入阅读 →</span>
-        </a>
-      ))}
-    </div>
-  </section>
+    <!-- 1. Centered Airy Hero -->
+    <section class="lp-hero">
+      <div class="lp-container lp-hero-inner">
+        {latestPost && (
+          <a href={getPostUrl(latestPost)} class="hero-eyebrow-pill">
+            <span class="hero-dot" aria-hidden="true"></span>
+            <span class="hero-eyebrow-tag">最新</span>
+            <span class="hero-eyebrow-title">{latestPost.data.title}</span>
+            <span class="hero-eyebrow-arrow" aria-hidden="true">→</span>
+          </a>
+        )}
 
-  <section class="section">
-    <div class="section-head">
-      <h2>最近文章</h2>
-      <a href={withBase('/posts/')} class="section-more">查看全部 ({posts.length}) →</a>
-    </div>
-    <div class="post-list">
-      {recentPosts.map((post) => (
-        <PostCard post={post} />
-      ))}
-    </div>
-  </section>
-</ListLayout>
+        <h1 class="hero-title">{siteConfig.hero.title}</h1>
+        <p class="hero-desc">{siteConfig.hero.description}</p>
+
+        <div class="hero-actions">
+          <a href={withBase('/posts/')} class="btn-solid">浏览全部文章</a>
+          <a href={withBase('/series/')} class="btn-ghost">查看系列专题 →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Tech Stack / Core Topics Wall (8-slot partner-wall rhythm) -->
+    {topTags.length > 0 && (
+      <section class="lp-section lp-wall">
+        <div class="lp-container">
+          <p class="wall-eyebrow">高频折腾领域与技术关键词</p>
+          <div class="topic-wall">
+            {topTags.map((tag) => (
+              <a href={withBase(`/tags/${slugifyTag(tag.name)}/`)} class="topic-tile">
+                <div class="topic-icon" aria-hidden="true">
+                  <span>{tag.name.slice(0, 2)}</span>
+                </div>
+                <span class="topic-name">{tag.name}</span>
+                <span class="topic-count">{tag.posts.length} 篇</span>
+              </a>
+            ))}
+          </div>
+          <div class="wall-footer">
+            <a href={withBase('/tags/')} class="text-link">浏览全部标签 →</a>
+          </div>
+        </div>
+      </section>
+    )}
+
+    <!-- 4. Asymmetric 2-Column Series Showcase ("Everywhere" split rhythm) -->
+    <section class="lp-section lp-series">
+      <div class="lp-container">
+        <div class="section-center-head">
+          <h2>成体系的实战专题</h2>
+          <p>把零散的排障与运维记录整理成可连贯阅读的专题文档，支持三栏大纲与章节跳转。</p>
+        </div>
+
+        <div class="asymmetric-grid">
+          <!-- Left Featured Card -->
+          <div class="feature-showcase-card">
+            <div class="feature-aura" aria-hidden="true"></div>
+            <div class="feature-showcase-inner">
+              {primarySeries ? (
+                <>
+                  <div class="feature-badge-row">
+                    <span class="pill-badge is-accent">主打系列</span>
+                    <span class="feature-count">{primarySeries[1].length} 篇文章</span>
+                  </div>
+                  <h3>{primarySeries[0]}</h3>
+                  <p class="feature-lead">
+                    {getPostSummary(primarySeries[1][0]) || '从架构部署到排障复盘的完整系列笔记。'}
+                  </p>
+                  <ul class="feature-chapters">
+                    {primarySeries[1].slice(0, 4).map((item, idx) => (
+                      <li>
+                        <a href={getPostUrl(item)}>
+                          <span class="chap-num">0{idx + 1}</span>
+                          <span class="chap-title">{item.data.title}</span>
+                          <span class="chap-arrow" aria-hidden="true">→</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                  <a href={getPostUrl(primarySeries[1][0])} class="feature-cta">
+                    开始阅读该系列 →
+                  </a>
+                </>
+              ) : (
+                <>
+                  <span class="pill-badge is-accent">精选入口</span>
+                  <h3>{siteConfig.featuredCards[0]?.title || '技术专题'}</h3>
+                  <p class="feature-lead">{siteConfig.featuredCards[0]?.description}</p>
+                  <a
+                    href={withBase(siteConfig.featuredCards[0]?.href || '/posts/')}
+                    class="feature-cta"
+                  >
+                    进入阅读 →
+                  </a>
+                </>
+              )}
+            </div>
+          </div>
+
+          <!-- Right Stacked Hairline List -->
+          <div class="stacked-list-card">
+            {secondarySeries.length > 0
+              ? secondarySeries.map(([name, items], idx) => (
+                  <a href={getPostUrl(items[0])} class="stacked-row">
+                    <div class="stacked-icon" aria-hidden="true">0{idx + 2}</div>
+                    <div class="stacked-body">
+                      <div class="stacked-head">
+                        <h3>{name}</h3>
+                        <span class="stacked-link">阅读 ({items.length}) →</span>
+                      </div>
+                      <p>{getPostSummary(items[0]) || items[0].data.title}</p>
+                    </div>
+                  </a>
+                ))
+              : siteConfig.featuredCards.map((card, idx) => (
+                  <a href={withBase(card.href)} class="stacked-row">
+                    <div class="stacked-icon" aria-hidden="true">0{idx + 1}</div>
+                    <div class="stacked-body">
+                      <div class="stacked-head">
+                        <h3>{card.title}</h3>
+                        <span class="stacked-link">进入 →</span>
+                      </div>
+                      <p>{card.description}</p>
+                    </div>
+                  </a>
+                ))}
+            <a href={withBase('/series/')} class="stacked-row is-more-row">
+              <div class="stacked-icon" aria-hidden="true">✦</div>
+              <div class="stacked-body">
+                <div class="stacked-head">
+                  <h3>全部系列目录</h3>
+                  <span class="stacked-link">共 {seriesList.length} 个 →</span>
+                </div>
+                <p>按系列总览全部结构化长文与排障复盘。</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <!-- Bottom Dual Wide Action Cards -->
+        <div class="dual-cards">
+          <a href={withBase('/archives/')} class="wide-action-card">
+            <div>
+              <h3>时间线归档</h3>
+              <p>按年份折叠与展开，以 Changelog 视图回溯全部 {posts.length} 篇文章。</p>
+            </div>
+            <span class="wide-arrow" aria-hidden="true">→</span>
+          </a>
+          <button type="button" class="wide-action-card" data-search-open>
+            <div>
+              <h3>全文静态检索</h3>
+              <p>Pagefind 驱动中文分词检索，按 Ctrl + K 秒级定位任意故障记录。</p>
+            </div>
+            <span class="wide-arrow" aria-hidden="true">Ctrl K</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Latest Posts Horizontal Carousel -->
+    <section class="lp-section lp-carousel-section">
+      <div class="lp-container">
+        <div class="carousel-head">
+          <h2>最新文章</h2>
+          <a href={withBase('/posts/')} class="outline-pill">查看全部 ({posts.length})</a>
+        </div>
+
+        <div class="carousel-track" data-carousel-track>
+          {recentPosts.map((post, idx) => {
+            const published = getPostDate(post);
+            const mins = estimateReadingTime(post.body);
+            const pattern = coverPatterns[idx % coverPatterns.length];
+            return (
+              <a href={getPostUrl(post)} class="carousel-card">
+                <div class:list={['card-cover', `is-${pattern}`]} aria-hidden="true">
+                  <div class="cover-meta">
+                    <span class="cover-date">{formatDate(published)}</span>
+                    {post.data.series && <span class="cover-series">{post.data.series}</span>}
+                  </div>
+                  <div class="cover-tag-preview">
+                    {post.data.tags.slice(0, 2).map((t) => (
+                      <span>#{t}</span>
+                    ))}
+                  </div>
+                </div>
+                <div class="carousel-card-body">
+                  <h3>{post.data.title}</h3>
+                  <p class="carousel-meta">
+                    <time datetime={published.toISOString()}>{formatDate(published)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>约 {mins} 分钟</span>
+                  </p>
+                  <span class="carousel-read">阅读文章 ›</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+
+        <div class="carousel-controls">
+          <button
+            type="button"
+            class="carousel-btn"
+            aria-label="向左滚动"
+            data-carousel-prev
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="carousel-btn"
+            aria-label="向右滚动"
+            data-carousel-next
+          >
+            ›
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Oversized Atmospheric Brand Wordmark -->
+    <section class="lp-wordmark-section">
+      <div class="lp-container lp-wordmark-inner">
+        <div class="wordmark-cta">
+          <p>通过 RSS 订阅更新，或在 GitHub 查看本博客所使用的开源主题。</p>
+          <div class="wordmark-links">
+            <a href={withBase('/rss.xml')} class="btn-solid is-sm">RSS 订阅</a>
+            <a href={withBase('/about/')} class="outline-pill">关于本站</a>
+          </div>
+        </div>
+        <div class="brand-wordmark" aria-hidden="true">
+          {siteConfig.hero.eyebrow || siteConfig.title}
+        </div>
+      </div>
+    </section>
+  </main>
+</BaseLayout>
 
 <style>
-  .hero {
-    padding: var(--space-lg) 0 var(--space-xl);
-    border-bottom: 1px solid var(--border-subtle);
-    margin-bottom: var(--space-xl);
+  .landing {
+    position: relative;
+    overflow-x: clip;
+  }
+
+  .landing-backdrop {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(65% 520px at 50% 0%, var(--accent-tint-strong), transparent 72%),
+      radial-gradient(45% 420px at 88% 28%, var(--accent-tint), transparent 70%),
+      radial-gradient(45% 420px at 12% 62%, var(--accent-tint), transparent 70%);
+  }
+
+  .lp-container {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 0 var(--space-lg);
+  }
+
+  /* 1. Hero */
+  .lp-hero {
+    padding: clamp(3.5rem, 8vw, 5.5rem) 0 clamp(2.25rem, 4.5vw, 3.25rem);
+  }
+
+  .lp-hero-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .hero-eyebrow-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(100%, 560px);
+    padding: 5px 14px;
+    margin-bottom: 24px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-nav);
+    backdrop-filter: var(--nav-blur);
+    -webkit-backdrop-filter: var(--nav-blur);
+    box-shadow: var(--shadow-sm);
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    transition: border-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .hero-eyebrow-pill:hover {
+    border-color: var(--border-strong);
+    color: var(--text-primary);
+    transform: translateY(-1px);
+  }
+
+  .hero-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--palette-blue-600);
+    box-shadow: 0 0 0 3px var(--accent-tint-strong);
+    flex-shrink: 0;
+  }
+
+  .hero-eyebrow-tag {
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .hero-eyebrow-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hero-eyebrow-arrow {
+    color: var(--text-muted);
+    flex-shrink: 0;
   }
 
   .hero-title {
-    margin: 14px 0 12px;
-    font-size: clamp(1.9rem, 4vw, 2.85rem);
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.025em;
-    max-width: 24ch;
+    margin: 0 0 18px;
+    max-width: 18ch;
+    font-size: clamp(2.2rem, 5.2vw, 3.75rem);
+    font-weight: 500;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    color: var(--text-primary);
   }
 
   .hero-desc {
-    margin: 0 0 22px;
-    max-width: 66ch;
-    font-size: 1.02rem;
-    line-height: 1.7;
+    margin: 0 0 28px;
+    max-width: 56ch;
+    font-size: clamp(0.98rem, 1.4vw, 1.1rem);
+    line-height: 1.65;
     color: var(--text-secondary);
   }
 
   .hero-actions {
     display: flex;
     align-items: center;
+    justify-content: center;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 12px 18px;
   }
 
-  .btn-primary,
-  .btn-secondary {
+  .btn-solid {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 9px 20px;
+    height: 42px;
+    padding: 0 22px;
     border-radius: var(--radius-pill);
-    font-size: 0.9rem;
-    font-weight: 550;
-    transition: all 0.15s ease;
-  }
-
-  .btn-primary {
     background: var(--text-primary);
     color: var(--text-invert);
-  }
-
-  .btn-primary:hover {
-    opacity: 0.9;
-  }
-
-  .btn-secondary {
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-primary);
-  }
-
-  .btn-secondary:hover {
-    border-color: var(--border-strong);
-    background: var(--bg-surface-hover);
-  }
-
-  .section + .section {
-    margin-top: var(--space-2xl);
-  }
-
-  .section-head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: var(--space-md);
-  }
-
-  .section-head h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 650;
-    letter-spacing: -0.01em;
-  }
-
-  .section-more {
-    font-size: 0.86rem;
-    color: var(--accent);
+    font-size: 0.9rem;
     font-weight: 500;
+    transition: opacity 0.15s ease, transform 0.15s ease;
   }
 
-  .section-more:hover {
-    text-decoration: underline;
+  .btn-solid.is-sm {
+    height: 34px;
+    padding: 0 16px;
+    font-size: 0.84rem;
   }
 
-  .featured-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .featured-card {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-    padding: 20px;
-    border-radius: var(--radius-md);
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-surface);
-    transition: all 0.16s ease;
-  }
-
-  .featured-card:hover {
-    border-color: var(--border-strong);
-    background: var(--bg-surface-hover);
+  .btn-solid:hover {
+    opacity: 0.88;
     transform: translateY(-1px);
   }
 
-  .featured-card h3 {
-    margin: 2px 0 0;
-    font-size: 1.05rem;
-    font-weight: 650;
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    height: 42px;
+    padding: 0 10px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: color 0.14s ease;
+  }
+
+  .btn-ghost:hover {
     color: var(--text-primary);
   }
 
-  .featured-card p {
-    margin: 0;
-    font-size: 0.88rem;
-    line-height: 1.6;
-    color: var(--text-secondary);
-    flex: 1;
-  }
-
-  .featured-cta {
+  .outline-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    color: var(--text-primary);
     font-size: 0.84rem;
-    font-weight: 550;
-    color: var(--accent);
+    font-weight: 500;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
   }
 
-  .post-list {
-    display: flex;
-    flex-direction: column;
+  .outline-pill:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+  }
+
+  /* 2. Monolith Showcase */
+  .lp-monolith {
+    padding: 0 0 clamp(3rem, 6vw, 4.5rem);
+  }
+
+  /* Sections */
+  .lp-section {
+    padding: clamp(2.5rem, 5vw, 4.25rem) 0;
+  }
+
+  /* 3. Topic Wall */
+  .wall-eyebrow {
+    margin: 0 0 22px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .topic-wall {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
     gap: 12px;
   }
 
-  @media (max-width: 900px) {
-    .featured-grid {
+  .topic-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px 8px 14px;
+    border-radius: 16px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    text-align: center;
+    transition: border-color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .topic-tile:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .topic-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+
+  .topic-name {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    line-height: 1.25;
+  }
+
+  .topic-count {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+  }
+
+  .wall-footer {
+    margin-top: 18px;
+    text-align: center;
+  }
+
+  .text-link {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .text-link:hover {
+    text-decoration: underline;
+  }
+
+  /* 4. Asymmetric Series Showcase */
+  .section-center-head {
+    text-align: center;
+    max-width: 620px;
+    margin: 0 auto 32px;
+  }
+
+  .section-center-head h2 {
+    margin: 0 0 10px;
+    font-size: clamp(1.65rem, 3vw, 2.35rem);
+    font-weight: 500;
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+  }
+
+  .section-center-head p {
+    margin: 0;
+    font-size: 0.94rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .asymmetric-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .feature-showcase-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 20px;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    padding: 28px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .feature-aura {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(360px 240px at 90% 10%, var(--accent-tint-strong), transparent 72%),
+      radial-gradient(var(--dot-matrix-color) 1px, transparent 1px);
+    background-size: 100% 100%, 8px 8px;
+    mask-image: linear-gradient(135deg, transparent 25%, #000 100%);
+    -webkit-mask-image: linear-gradient(135deg, transparent 25%, #000 100%);
+  }
+
+  .feature-showcase-inner {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .feature-badge-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .feature-count {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  .feature-showcase-card h3 {
+    margin: 0 0 10px;
+    font-size: 1.45rem;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .feature-lead {
+    margin: 0 0 20px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .feature-chapters {
+    list-style: none;
+    margin: 0 0 22px;
+    padding: 0;
+    border-top: 1px solid var(--border-subtle);
+    flex: 1;
+  }
+
+  .feature-chapters li a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 4px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-size: 0.86rem;
+    color: var(--text-secondary);
+    transition: color 0.14s ease;
+  }
+
+  .feature-chapters li a:hover {
+    color: var(--accent);
+  }
+
+  .chap-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  .chap-title {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .chap-arrow {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+  }
+
+  .feature-cta {
+    align-self: flex-start;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .feature-cta:hover {
+    text-decoration: underline;
+  }
+
+  .stacked-list-card {
+    border-radius: 20px;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stacked-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--border-subtle);
+    transition: background-color 0.14s ease;
+  }
+
+  .stacked-row:last-child {
+    border-bottom: none;
+    margin-top: auto;
+  }
+
+  .stacked-row:hover {
+    background: var(--bg-surface-2);
+  }
+
+  .stacked-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .stacked-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .stacked-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+
+  .stacked-head h3 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .stacked-link {
+    font-size: 0.76rem;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .stacked-body p {
+    margin: 0;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .dual-cards {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .wide-action-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 18px;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    box-shadow: var(--shadow-sm);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .wide-action-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .wide-action-card h3 {
+    margin: 0 0 4px;
+    font-size: 0.98rem;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .wide-action-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .wide-arrow {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-surface-2);
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  /* 5. Latest Posts Carousel */
+  .carousel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .carousel-head h2 {
+    margin: 0;
+    font-size: clamp(1.5rem, 2.6vw, 2rem);
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .carousel-track {
+    display: flex;
+    gap: 18px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding-bottom: 12px;
+    scrollbar-width: thin;
+  }
+
+  .carousel-card {
+    flex: 0 0 calc((100% - 54px) / 4);
+    min-width: 240px;
+    scroll-snap-align: start;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.16s ease;
+  }
+
+  .carousel-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .card-cover {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    border-radius: 16px;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card-highlight);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }
+
+  .card-cover.is-grid {
+    background-image:
+      linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px),
+      radial-gradient(circle at 80% 20%, var(--accent-tint-strong), transparent 65%);
+    background-size: 20px 20px, 20px 20px, 100% 100%;
+  }
+
+  .card-cover.is-dots {
+    background-image:
+      radial-gradient(var(--dot-matrix-color) 1.2px, transparent 1.2px),
+      radial-gradient(circle at 20% 80%, var(--accent-tint-strong), transparent 65%);
+    background-size: 10px 10px, 100% 100%;
+  }
+
+  .card-cover.is-rings {
+    background-image:
+      repeating-radial-gradient(
+        circle at 85% 85%,
+        transparent 0 14px,
+        var(--border-subtle) 14px 15px
+      ),
+      radial-gradient(circle at 85% 85%, var(--accent-tint-strong), transparent 65%);
+  }
+
+  .card-cover.is-waves {
+    background-image:
+      repeating-linear-gradient(
+        -35deg,
+        transparent 0 12px,
+        var(--border-subtle) 12px 13px
+      ),
+      radial-gradient(circle at 50% 0%, var(--accent-tint-strong), transparent 70%);
+  }
+
+  .cover-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .cover-date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-nav);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .cover-series {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--accent);
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-tint);
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cover-tag-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .carousel-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .carousel-card-body h3 {
+    margin: 0;
+    font-size: 0.96rem;
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .carousel-card:hover h3 {
+    color: var(--accent);
+  }
+
+  .carousel-meta {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .carousel-read {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--accent);
+  }
+
+  .carousel-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .carousel-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .carousel-btn:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+  }
+
+  /* 6. Oversized Wordmark */
+  .lp-wordmark-section {
+    padding: clamp(2.5rem, 5vw, 4rem) 0 clamp(2rem, 4vw, 3rem);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .lp-wordmark-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 28px;
+  }
+
+  .wordmark-cta p {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+  }
+
+  .wordmark-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .brand-wordmark {
+    font-size: clamp(3rem, 11vw, 8.5rem);
+    font-weight: 600;
+    line-height: 0.95;
+    letter-spacing: -0.04em;
+    color: var(--text-primary);
+    opacity: 0.08;
+    user-select: none;
+  }
+
+  @media (max-width: 1024px) {
+    .topic-wall {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .asymmetric-grid {
       grid-template-columns: 1fr;
+    }
+
+    .carousel-card {
+      flex: 0 0 calc((100% - 18px) / 2);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .lp-container {
+      padding: 0 var(--space-md);
+    }
+
+    .topic-wall {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dual-cards {
+      grid-template-columns: 1fr;
+    }
+
+    .carousel-card {
+      flex: 0 0 82%;
     }
   }
 </style>
+
+<script>
+  const track = document.querySelector<HTMLElement>('[data-carousel-track]');
+  const prevBtn = document.querySelector<HTMLButtonElement>('[data-carousel-prev]');
+  const nextBtn = document.querySelector<HTMLButtonElement>('[data-carousel-next]');
+
+  if (track && prevBtn && nextBtn) {
+    const step = () => Math.max(280, Math.round(track.clientWidth * 0.72));
+    prevBtn.addEventListener('click', () => {
+      track.scrollBy({ left: -step(), behavior: 'smooth' });
+    });
+    nextBtn.addEventListener('click', () => {
+      track.scrollBy({ left: step(), behavior: 'smooth' });
+    });
+  }
+</script>

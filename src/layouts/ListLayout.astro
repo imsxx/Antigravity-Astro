@@ -1,24 +1,189 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 
+export interface ListTocItem {
+  id: string;
+  label: string;
+  meta?: string;
+}
+
 interface Props {
   title?: string;
   description?: string;
+  toc?: ListTocItem[];
+  tocTitle?: string;
+  wide?: boolean;
 }
 
-const { title, description } = Astro.props;
+const { title, description, toc = [], tocTitle = '本页目录', wide = false } = Astro.props;
+const hasToc = toc.length > 0;
 ---
 
 <BaseLayout title={title} description={description}>
-  <main class="list-main">
-    <div class="container-wide">
-      <slot />
-    </div>
-  </main>
+  <div class:list={['list-shell', { 'has-toc': hasToc }]}>
+    <main class="list-main">
+      <div class:list={['list-container', { 'is-wide': wide && !hasToc }]}>
+        <slot />
+      </div>
+    </main>
+
+    {hasToc && (
+      <aside class="list-toc" aria-label={tocTitle}>
+        <div class="list-toc-sticky">
+          <div class="list-toc-title">{tocTitle}</div>
+          <ul class="list-toc-list" data-list-toc>
+            {toc.map((item, index) => (
+              <li>
+                <a
+                  href={`#${item.id}`}
+                  class:list={['list-toc-link', { 'is-active': index === 0 }]}
+                  data-list-toc-link={item.id}
+                >
+                  <span class="list-toc-label">{item.label}</span>
+                  {item.meta && <span class="list-toc-meta">{item.meta}</span>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+    )}
+  </div>
 </BaseLayout>
 
 <style>
+  .list-shell {
+    max-width: 1536px;
+    width: 100%;
+    margin: 0 auto;
+    display: flex;
+    align-items: stretch;
+    flex: 1;
+  }
+
   .list-main {
-    padding: var(--space-xl) 0 var(--space-2xl);
+    flex: 1;
+    min-width: 0;
+    padding: var(--space-lg) var(--space-xl) var(--space-2xl);
+  }
+
+  .list-container {
+    width: 100%;
+    max-width: var(--content-width);
+    margin: 0 auto;
+  }
+
+  .list-container.is-wide {
+    max-width: var(--wide-width);
+  }
+
+  .list-toc {
+    width: var(--toc-width);
+    flex-shrink: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .list-toc-sticky {
+    position: sticky;
+    top: var(--nav-height);
+    max-height: calc(100vh - var(--nav-height));
+    overflow-y: auto;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+  }
+
+  .list-toc-title {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text-primary);
+    margin-bottom: 12px;
+    padding-left: 12px;
+  }
+
+  .list-toc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-left: 1px solid var(--border-subtle);
+  }
+
+  .list-toc-link {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 8px 5px 12px;
+    margin-left: -1px;
+    border-left: 2px solid transparent;
+    font-size: 0.84rem;
+    line-height: 1.45;
+    color: var(--text-muted);
+    transition: color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .list-toc-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .list-toc-meta {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    opacity: 0.8;
+    flex-shrink: 0;
+  }
+
+  .list-toc-link:hover {
+    color: var(--text-primary);
+  }
+
+  .list-toc-link.is-active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    font-weight: 500;
+  }
+
+  @media (max-width: 1180px) {
+    .list-toc {
+      display: none;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .list-main {
+      padding: var(--space-md) var(--space-md) var(--space-xl);
+    }
   }
 </style>
+
+<script>
+  const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-list-toc-link]'));
+  if (tocLinks.length > 0) {
+    const targets = tocLinks
+      .map((link) => document.getElementById(link.dataset.listTocLink || ''))
+      .filter((el): el is HTMLElement => Boolean(el));
+
+    const setActive = (id: string) => {
+      tocLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.listTocLink === id);
+      });
+    };
+
+    if (targets.length > 0) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          const visible = entries
+            .filter((entry) => entry.isIntersecting)
+            .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          if (visible[0]?.target.id) {
+            setActive(visible[0].target.id);
+          }
+        },
+        { rootMargin: '-110px 0px -65% 0px', threshold: 0 },
+      );
+
+      targets.forEach((el) => observer.observe(el));
+    }
+  }
+</script>
