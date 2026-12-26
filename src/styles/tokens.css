@@ -41,20 +41,21 @@
   --space-xl: 36px;
   --space-2xl: 48px;
 
-  /* Layout Dimensions (aligned to 52px + 40px compact header + 48px floating banner) */
-  --header-top-height: 3.25rem;
-  --header-sub-height: 2.5rem;
+  /* Layout Dimensions (single-row 56px Antigravity header + optional 48px floating banner) */
+  --header-height: 3.5rem;
+  --header-top-height: 3.5rem;
+  --header-sub-height: 0rem;
   --banner-height: 3rem;
-  --nav-height: 5.75rem;
+  --nav-height: 3.5rem;
   --sidebar-width: 15.75rem;
   --toc-width: 18.75rem;
   --content-width: 52rem;
   --wide-width: 72rem;
-  --nav-blur: saturate(160%) blur(18px);
+  --nav-blur: saturate(140%) blur(20px);
 }
 
 :root[data-has-banner='true'] {
-  --nav-height: 8.75rem;
+  --nav-height: 6.5rem;
 }
 
 /* Light Theme */
@@ -62,7 +63,10 @@
 :root[data-theme='light'] {
   color-scheme: light;
   --bg-page: #ffffff;
-  --bg-nav: rgba(255, 255, 255, 0.9);
+  --bg-nav: rgba(255, 255, 255, 0.84);
+  --bg-nav-control: rgba(255, 255, 255, 0.58);
+  --nav-hover-bg: rgba(187, 226, 255, 0.35);
+  --nav-active-bg: rgba(187, 226, 255, 0.26);
   --bg-sidebar: #ffffff;
   --bg-surface: #f7f7f8;
   --bg-surface-2: #f7f7f8;
@@ -123,7 +127,10 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
   --bg-page: #121317;
-  --bg-nav: rgba(18, 19, 23, 0.92);
+  --bg-nav: rgba(18, 19, 23, 0.84);
+  --bg-nav-control: rgba(22, 26, 36, 0.58);
+  --nav-hover-bg: rgba(138, 180, 248, 0.14);
+  --nav-active-bg: rgba(138, 180, 248, 0.12);
   --bg-sidebar: #14161d;
   --bg-surface: #161a24;
   --bg-surface-2: #161a24;

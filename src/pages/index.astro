@@ -1,4 +1,5 @@
 ---
+import TopicIcon from '../components/TopicIcon.astro';
 import { siteConfig } from '../config/site';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import {
@@ -26,7 +27,7 @@ const secondarySeries = seriesList.slice(1, 5);
 const coverPatterns = ['grid', 'dots', 'rings', 'waves'] as const;
 ---
 
-<BaseLayout description={siteConfig.description}>
+<BaseLayout description={siteConfig.description} bleedHeader>
   <main class="landing">
     <div class="landing-backdrop" aria-hidden="true"></div>
 
@@ -61,7 +62,7 @@ const coverPatterns = ['grid', 'dots', 'rings', 'waves'] as const;
             {topTags.map((tag) => (
               <a href={withBase(`/tags/${slugifyTag(tag.name)}/`)} class="topic-tile">
                 <div class="topic-icon" aria-hidden="true">
-                  <span>{tag.name.slice(0, 2)}</span>
+                  <TopicIcon name={tag.name} />
                 </div>
                 <span class="topic-name">{tag.name}</span>
                 <span class="topic-count">{tag.posts.length} 篇</span>
@@ -296,7 +297,7 @@ const coverPatterns = ['grid', 'dots', 'rings', 'waves'] as const;
 
   /* 1. Hero */
   .lp-hero {
-    padding: clamp(3.5rem, 8vw, 5.5rem) 0 clamp(2.25rem, 4.5vw, 3.25rem);
+    padding: calc(var(--nav-height) + clamp(3rem, 7vw, 4.75rem)) 0 clamp(2.25rem, 4.5vw, 3.25rem);
   }
 
   .lp-hero-inner {
@@ -487,18 +488,23 @@ const coverPatterns = ['grid', 'dots', 'rings', 'waves'] as const;
   }
 
   .topic-icon {
-    width: 42px;
-    height: 42px;
-    border-radius: 12px;
+    width: 44px;
+    height: 44px;
+    border-radius: 13px;
     border: 1px solid var(--border-subtle);
     background: var(--bg-surface-2);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-    font-weight: 600;
+    color: var(--text-secondary);
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.16s ease;
+  }
+
+  .topic-tile:hover .topic-icon {
+    background: var(--accent-tint);
+    border-color: var(--accent-tint-strong);
     color: var(--accent);
+    transform: translateY(-1px);
   }
 
   .topic-name {

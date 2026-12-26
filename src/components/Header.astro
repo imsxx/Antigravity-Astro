@@ -15,75 +15,43 @@ function isActive(href: string): boolean {
 
 <header class="site-header" data-header>
   <div class="header-chrome">
-    <div class="header-top">
-      <div class="header-top-inner">
-        <div class="header-left">
-          <button
-            type="button"
-            class="mobile-menu-btn"
-            aria-label="打开导航菜单"
-            aria-expanded="false"
-            data-mobile-nav-trigger
-          >
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-              <path d="M4 6h16M4 12h16M4 18h16"></path>
-            </svg>
-          </button>
-
-          <a href={withBase('/')} class="brand-link" aria-label={siteConfig.title}>
-            {siteConfig.logo ? (
-              <img
-                src={withBase(siteConfig.logo)}
-                alt=""
-                class="brand-logo"
-                width="24"
-                height="24"
-                decoding="async"
-              />
-            ) : (
-              <span class="brand-mark" aria-hidden="true">
-                {siteConfig.title.slice(0, 1).toUpperCase()}
-              </span>
-            )}
-            <span class="brand-name">{siteConfig.title}</span>
-          </a>
-        </div>
-
-        <button type="button" class="search-trigger" data-search-open aria-label="打开全局搜索">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="8"></circle>
-            <path d="m21 21-4.3-4.3"></path>
+    <div class="header-inner">
+      <div class="header-left">
+        <button
+          type="button"
+          class="mobile-menu-btn"
+          aria-label="打开导航菜单"
+          aria-expanded="false"
+          data-mobile-nav-trigger
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16"></path>
           </svg>
-          <span class="search-placeholder">{siteConfig.search.placeholder}</span>
-          <kbd class="search-kbd">CTRL K</kbd>
         </button>
 
-        <div class="header-right">
-          <ThemeSelect />
-          {siteConfig.githubUrl && (
-            <a
-              href={withBase(siteConfig.githubUrl)}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="icon-btn"
-              aria-label="GitHub"
-            >
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-                <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
-              </svg>
-            </a>
+        <a href={withBase('/')} class="brand-link" aria-label={siteConfig.title}>
+          {siteConfig.logo ? (
+            <img
+              src={withBase(siteConfig.logo)}
+              alt=""
+              class="brand-logo"
+              width="30"
+              height="30"
+              decoding="async"
+            />
+          ) : (
+            <span class="brand-mark" aria-hidden="true">
+              {siteConfig.title.slice(0, 1).toUpperCase()}
+            </span>
           )}
-        </div>
-      </div>
-    </div>
+          <span class="brand-name">{siteConfig.title}</span>
+        </a>
 
-    <div class="header-sub">
-      <div class="header-sub-inner">
-        <nav class="sub-nav" aria-label="主导航">
+        <nav class="primary-nav" aria-label="主导航">
           {siteConfig.nav.map((item) => (
             <a
               href={withBase(item.href)}
-              class:list={['sub-nav-link', { 'is-active': isActive(item.href) }]}
+              class:list={['nav-link', { 'is-active': isActive(item.href) }]}
               aria-current={isActive(item.href) ? 'page' : undefined}
               target={item.external ? '_blank' : undefined}
               rel={item.external ? 'noopener noreferrer' : undefined}
@@ -92,19 +60,45 @@ function isActive(href: string): boolean {
             </a>
           ))}
         </nav>
-        <div class="sub-nav-right">
-          {siteConfig.navRight.map((item) => (
-            <a
-              href={withBase(item.href)}
-              class:list={['sub-nav-ext', { 'is-active': isActive(item.href) }]}
-              target={item.external ? '_blank' : undefined}
-              rel={item.external ? 'noopener noreferrer' : undefined}
-            >
-              {item.label}
-              {item.external && <span aria-hidden="true">↗</span>}
-            </a>
-          ))}
-        </div>
+      </div>
+
+      <div class="header-right">
+        <button type="button" class="search-trigger" data-search-open aria-label="打开全局搜索">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="search-placeholder">搜索文章...</span>
+          <kbd class="search-kbd">⌘K</kbd>
+        </button>
+
+        {siteConfig.navRight.map((item) => (
+          <a
+            href={withBase(item.href)}
+            class:list={['nav-right-link', { 'is-active': isActive(item.href) }]}
+            target={item.external ? '_blank' : undefined}
+            rel={item.external ? 'noopener noreferrer' : undefined}
+          >
+            {item.label}
+            {item.external && <span aria-hidden="true">↗</span>}
+          </a>
+        ))}
+
+        <ThemeSelect />
+
+        {siteConfig.githubUrl && (
+          <a
+            href={withBase(siteConfig.githubUrl)}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="icon-btn"
+            aria-label="GitHub"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
+              <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2Z"></path>
+            </svg>
+          </a>
+        )}
       </div>
     </div>
   </div>
@@ -172,122 +166,193 @@ function isActive(href: string): boolean {
 
 <style>
   .site-header {
-    position: sticky;
+    position: fixed;
     top: 0;
+    left: 0;
+    right: 0;
     z-index: 100;
   }
 
+  /* Transparent at y=0 so page ambient backdrop blends seamlessly; frosted glass on scroll */
   .header-chrome {
+    height: var(--header-height);
+    background: transparent;
+    box-shadow: 0 1px 0 transparent;
+    transition: background-color 0.22s ease, box-shadow 0.22s ease, backdrop-filter 0.22s ease;
+  }
+
+  .site-header.is-scrolled .header-chrome {
     background: var(--bg-nav);
     backdrop-filter: var(--nav-blur);
     -webkit-backdrop-filter: var(--nav-blur);
-    border-bottom: 1px solid var(--border-subtle);
+    box-shadow: 0 1px 0 var(--border-subtle);
   }
 
   :global(:root[data-banner-dismissed='true']) .announcement-slot {
     display: none;
   }
 
-  .header-top {
-    height: var(--header-top-height);
-  }
-
-  .header-top-inner,
-  .header-sub-inner {
+  .header-inner {
     max-width: 1536px;
     margin: 0 auto;
     height: 100%;
-    padding: 0 var(--space-lg);
+    padding: 0 clamp(16px, 2.2vw, 32px);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-md);
+    gap: 16px;
   }
 
   .header-left {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 24px;
     min-width: 0;
   }
 
   .brand-link {
     display: inline-flex;
     align-items: center;
-    gap: 9px;
-    font-weight: 500;
-    font-size: 0.95rem;
-    letter-spacing: -0.01em;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: 0.01em;
     color: var(--text-primary);
-  }
-
-  .brand-logo {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
-    object-fit: cover;
     flex-shrink: 0;
   }
 
+  .brand-logo {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 1px solid var(--border-subtle);
+    box-shadow: 0 1px 3px rgba(15, 23, 58, 0.14);
+    transition: transform 0.18s ease, box-shadow 0.18s ease;
+  }
+
+  .brand-link:hover .brand-logo {
+    transform: scale(1.04);
+    box-shadow: 0 3px 10px rgba(15, 23, 58, 0.18);
+  }
+
   .brand-mark {
-    width: 24px;
-    height: 24px;
-    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
     background: var(--text-primary);
     color: var(--text-invert);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-size: 0.8rem;
+    font-size: 0.9rem;
     font-weight: 600;
     flex-shrink: 0;
   }
 
-  .search-trigger {
-    flex: 0 1 384px;
-    height: 36px;
-    padding: 0 14px;
-    border-radius: var(--radius-pill);
-    border: 1px solid var(--border-card);
-    background: var(--bg-surface-2);
-    color: var(--text-muted);
+  /* Antigravity-style compact nav links with soft haze-blue pill & zenith underline */
+  .primary-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .nav-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 0.84rem;
-    cursor: pointer;
-    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
-  }
-
-  .search-trigger:hover {
-    border-color: var(--border-strong);
-    background: var(--bg-surface-3);
-    color: var(--text-primary);
-  }
-
-  .search-placeholder {
-    flex: 1;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .search-kbd {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
-    letter-spacing: 0.04em;
-    padding: 2px 7px;
+    height: 34px;
+    padding: 0 13px;
     border-radius: var(--radius-pill);
-    background: var(--bg-page);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    text-decoration: underline 2px transparent;
+    text-underline-offset: 6px;
+    transition:
+      color 0.16s ease,
+      background-color 0.16s ease,
+      text-decoration-color 0.16s ease;
+  }
+
+  .nav-link:hover,
+  .nav-link:focus-visible {
+    color: var(--text-primary);
+    background: var(--nav-hover-bg);
+    text-decoration-color: var(--palette-blue-600);
+    outline: none;
+  }
+
+  .nav-link.is-active {
+    color: var(--text-primary);
+    background: var(--nav-active-bg);
+    text-decoration-color: var(--palette-blue-600);
   }
 
   .header-right {
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .search-trigger {
+    height: 34px;
+    padding: 0 11px 0 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-nav-control);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .search-trigger:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .search-placeholder {
+    white-space: nowrap;
+  }
+
+  .search-kbd {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.03em;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-page);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+  }
+
+  .nav-right-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 34px;
+    padding: 0 11px;
+    border-radius: var(--radius-pill);
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .nav-right-link:hover,
+  .nav-right-link.is-active {
+    color: var(--text-primary);
+    background: var(--nav-hover-bg);
   }
 
   .icon-btn,
@@ -296,7 +361,9 @@ function isActive(href: string): boolean {
     height: 34px;
     border-radius: var(--radius-pill);
     border: 1px solid var(--border-subtle);
-    background: var(--bg-surface-2);
+    background: var(--bg-nav-control);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
     color: var(--text-secondary);
     display: inline-flex;
     align-items: center;
@@ -309,75 +376,11 @@ function isActive(href: string): boolean {
   .mobile-menu-btn:hover {
     color: var(--text-primary);
     border-color: var(--border-strong);
-    background: var(--bg-surface-3);
+    background: var(--bg-surface-2);
   }
 
   .mobile-menu-btn {
     display: none;
-  }
-
-  .header-sub {
-    height: var(--header-sub-height);
-  }
-
-  .sub-nav {
-    display: flex;
-    align-items: center;
-    gap: 4px;
-    height: 100%;
-    overflow-x: auto;
-  }
-
-  .sub-nav-link {
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 11px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    font-size: 0.875rem;
-    font-weight: 450;
-    letter-spacing: 0.01em;
-    color: var(--text-muted);
-    white-space: nowrap;
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-  }
-
-  .sub-nav-link:hover {
-    color: var(--text-primary);
-  }
-
-  .sub-nav-link.is-active {
-    color: var(--text-primary);
-    font-weight: 500;
-    border-color: var(--border-strong);
-    background: var(--bg-surface-2);
-  }
-
-  .sub-nav-right {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .sub-nav-ext {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 28px;
-    padding: 0 11px;
-    border-radius: var(--radius-pill);
-    border: 1px solid transparent;
-    font-size: 0.84rem;
-    color: var(--text-muted);
-    transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
-  }
-
-  .sub-nav-ext:hover,
-  .sub-nav-ext.is-active {
-    color: var(--text-primary);
-    border-color: var(--border-subtle);
-    background: var(--bg-surface-2);
   }
 
   /* Floating centered announcement pill */
@@ -518,34 +521,47 @@ function isActive(href: string): boolean {
     font-weight: 600;
   }
 
-  @media (max-width: 768px) {
-    .header-top-inner {
-      padding: 0 var(--space-md);
-    }
-
-    .mobile-menu-btn {
-      display: inline-flex;
-    }
-
-    .header-sub {
+  @media (max-width: 1024px) {
+    .search-placeholder,
+    .search-kbd {
       display: none;
     }
 
     .search-trigger {
-      flex: 0 0 auto;
-      padding: 0 10px;
+      width: 34px;
+      padding: 0;
+      justify-content: center;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .mobile-menu-btn {
+      display: inline-flex;
     }
 
-    .search-placeholder,
-    .search-kbd {
+    .primary-nav,
+    .nav-right-link {
       display: none;
+    }
+
+    .header-left {
+      gap: 10px;
     }
   }
 </style>
 
 <script>
   const root = document.documentElement;
+  const headerEl = document.querySelector<HTMLElement>('[data-header]');
   const bar = document.querySelector<HTMLElement>('[data-announcement-bar]');
+
+  if (headerEl) {
+    const syncScroll = () => {
+      headerEl.classList.toggle('is-scrolled', window.scrollY > 12);
+    };
+    syncScroll();
+    window.addEventListener('scroll', syncScroll, { passive: true });
+  }
 
   if (bar) {
     const id = bar.dataset.announcementId || 'default';

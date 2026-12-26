@@ -17,6 +17,7 @@ interface Props {
   description?: string;
   hasKatex?: boolean;
   hasLightbox?: boolean;
+  bleedHeader?: boolean;
 }
 
 const {
@@ -24,6 +25,7 @@ const {
   description = siteConfig.description,
   hasKatex = false,
   hasLightbox = false,
+  bleedHeader = false,
 } = Astro.props;
 const pageTitle = title ? `${title} | ${siteConfig.title}` : siteConfig.title;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site || siteConfig.siteUrl);
@@ -86,7 +88,7 @@ const announcementId = siteConfig.announcement.enabled ? siteConfig.announcement
   <body>
     <a href="#main-content" class="skip-link">跳到正文</a>
     <Header />
-    <div id="main-content" class="page-shell">
+    <div id="main-content" class:list={['page-shell', { 'is-bleed-header': bleedHeader }]}>
       <slot />
     </div>
     <Footer />
@@ -135,5 +137,10 @@ const announcementId = siteConfig.announcement.enabled ? siteConfig.announcement
     flex: 1;
     display: flex;
     flex-direction: column;
+    padding-top: var(--nav-height);
+  }
+
+  .page-shell.is-bleed-header {
+    padding-top: 0;
   }
 </style>
