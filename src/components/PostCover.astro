@@ -1,0 +1,252 @@
+---
+import { formatDate, getPostDate, getPostSlug, type BlogPost } from '../utils/posts';
+import { withBase } from '../utils/url';
+
+interface Props {
+  post: BlogPost;
+  ratio?: '16/9' | '4/3' | '1/1';
+  size?: 'sm' | 'md' | 'lg';
+  loading?: 'lazy' | 'eager';
+  class?: string;
+}
+
+const {
+  post,
+  ratio = '16/9',
+  size = 'md',
+  loading = 'lazy',
+  class: className = '',
+} = Astro.props;
+
+const patterns = ['grid', 'dots', 'rings', 'waves'] as const;
+const slug = getPostSlug(post);
+let hash = 0;
+for (let i = 0; i < slug.length; i += 1) {
+  hash = (hash * 31 + slug.charCodeAt(i)) >>> 0;
+}
+const pattern = patterns[hash % patterns.length];
+
+const rawCover = post.data.cover?.trim();
+const coverSrc = rawCover
+  ? /^(https?:|data:|\/\/)/i.test(rawCover)
+    ? rawCover
+    : withBase(rawCover)
+  : '';
+
+const published = getPostDate(post);
+const ratioClass = ratio === '1/1' ? 'ratio-square' : ratio === '4/3' ? 'ratio-4-3' : 'ratio-16-9';
+const badgeLabel = post.data.series || post.data.category || '';
+const maxTags = size === 'sm' ? 1 : size === 'lg' ? 3 : 2;
+---
+
+<div
+  class:list={[
+    'post-cover',
+    ratioClass,
+    `size-${size}`,
+    coverSrc ? 'has-image' : `is-${pattern}`,
+    className,
+  ]}
+  aria-hidden={coverSrc ? undefined : 'true'}
+>
+  {coverSrc ? (
+    <img src={coverSrc} alt={post.data.title} loading={loading} decoding="async" />
+  ) : (
+    <>
+      <div class="cover-top">
+        <span class="cover-date">
+          {size === 'sm' ? formatDate(published).slice(0, 7) : formatDate(published)}
+        </span>
+        {badgeLabel && size !== 'sm' && <span class="cover-badge">{badgeLabel}</span>}
+      </div>
+
+      {size === 'lg' && (
+        <div class="cover-center">
+          <span class="cover-title-preview">{post.data.title}</span>
+        </div>
+      )}
+
+      <div class="cover-bottom">
+        {size === 'sm' && badgeLabel ? (
+          <span class="cover-badge is-compact">{badgeLabel}</span>
+        ) : (
+          <div class="cover-tags">
+            {post.data.tags.slice(0, maxTags).map((tag) => (
+              <span>#{tag}</span>
+            ))}
+          </div>
+        )}
+      </div>
+    </>
+  )}
+</div>
+
+<style>
+  .post-cover {
+    position: relative;
+    width: 100%;
+    border-radius: 16px;
+    border: 1px solid var(--border-card);
+    background: var(--bg-card-highlight);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .post-cover.ratio-16-9 {
+    aspect-ratio: 16 / 9;
+  }
+
+  .post-cover.ratio-4-3 {
+    aspect-ratio: 4 / 3;
+  }
+
+  .post-cover.ratio-square {
+    aspect-ratio: 1 / 1;
+    border-radius: 12px;
+  }
+
+  .post-cover.size-sm {
+    padding: 10px;
+  }
+
+  .post-cover.size-md {
+    padding: 14px;
+  }
+
+  .post-cover.size-lg {
+    padding: 20px 22px;
+    border-radius: 20px;
+  }
+
+  .post-cover.has-image {
+    padding: 0;
+    background: var(--bg-surface-2);
+  }
+
+  .post-cover.has-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.3s ease;
+  }
+
+  .post-cover.is-grid {
+    background-image:
+      linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px),
+      radial-gradient(circle at 80% 20%, var(--accent-tint-strong), transparent 65%);
+    background-size: 20px 20px, 20px 20px, 100% 100%;
+  }
+
+  .post-cover.is-dots {
+    background-image:
+      radial-gradient(var(--dot-matrix-color) 1.2px, transparent 1.2px),
+      radial-gradient(circle at 20% 80%, var(--accent-tint-strong), transparent 65%);
+    background-size: 10px 10px, 100% 100%;
+  }
+
+  .post-cover.is-rings {
+    background-image:
+      repeating-radial-gradient(
+        circle at 85% 85%,
+        transparent 0 14px,
+        var(--border-subtle) 14px 15px
+      ),
+      radial-gradient(circle at 85% 85%, var(--accent-tint-strong), transparent 65%);
+  }
+
+  .post-cover.is-waves {
+    background-image:
+      repeating-linear-gradient(
+        -35deg,
+        transparent 0 12px,
+        var(--border-subtle) 12px 13px
+      ),
+      radial-gradient(circle at 50% 0%, var(--accent-tint-strong), transparent 70%);
+  }
+
+  .cover-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .cover-date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    padding: 2px 7px;
+    border-radius: var(--radius-xs);
+    background: var(--bg-nav);
+    border: 1px solid var(--border-subtle);
+    white-space: nowrap;
+  }
+
+  .size-sm .cover-date {
+    font-size: 0.66rem;
+    padding: 1px 6px;
+  }
+
+  .cover-badge {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-tint);
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .cover-badge.is-compact {
+    font-size: 0.64rem;
+    padding: 1px 6px;
+    max-width: 100%;
+    display: inline-block;
+  }
+
+  .cover-center {
+    margin: auto 0;
+    padding: 12px 4px;
+  }
+
+  .cover-title-preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: clamp(1.05rem, 1.8vw, 1.35rem);
+    font-weight: 550;
+    line-height: 1.35;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    opacity: 0.86;
+  }
+
+  .cover-bottom {
+    display: flex;
+    align-items: center;
+    min-height: 18px;
+  }
+
+  .cover-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+  }
+
+  .size-sm .cover-tags {
+    font-size: 0.66rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+</style>

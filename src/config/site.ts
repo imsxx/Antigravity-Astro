@@ -95,28 +95,28 @@ export interface SiteConfig {
 }
 
 export const siteConfig: SiteConfig = {
-  title: 'Antigravity Astro',
+  title: 'Antigravity Astro Theme',
   shortTitle: 'Antigravity Blog',
   description:
-    '一套基于 Astro 7 的开源技术博客主题，提供高信息密度排版、三栏文档阅读、静态全文搜索与完善的写作增强能力。',
+    '一套基于 Astro 7 的开源博客主题，融合 Antigravity 首页视觉、杂志型博客列表与单栏沉浸阅读、超宽屏悬浮目录、时间线归档与静态全文搜索。',
   author: 'Your Name',
   lang: 'zh-CN',
   siteUrl: 'https://example.com',
   base: '/',
   logo: '',
-  githubUrl: '',
-  rssTitle: 'Antigravity Astro RSS',
+  githubUrl: 'https://github.com/imsxx/Antigravity-Astro-Theme',
+  rssTitle: 'Antigravity Astro Theme RSS',
   hero: {
-    eyebrow: 'Astro Blog Theme',
-    title: '文档级阅读体验的现代技术博客',
+    eyebrow: 'Antigravity',
+    title: '轻盈克制的现代 Astro 博客主题',
     description:
-      '采用克制、高信息密度的设计系统，内置双层导航、分类检索、三栏阅读、系列目录与 Markdown 复制工具，适合技术笔记、排障记录和系列专题。',
+      '融合杂志型双列博客列表、1000px 单栏沉浸阅读、超宽屏透明悬浮目录、时间线归档与 Pagefind 全文检索，适合技术博客、深度长文与系列专题。',
   },
   announcement: {
     enabled: true,
-    id: 'v1-release',
-    badge: 'New',
-    text: 'Antigravity-Astro v1.0 开源发布：文档级三栏阅读 + 分类搜索 + Copy Markdown',
+    id: 'v1-1-release',
+    badge: 'v1.1',
+    text: 'Antigravity-Astro-Theme v1.1 发布：博客列表与详情页全面升级为杂志型布局，支持超宽屏悬浮目录与统一封面兜底',
     linkText: '查看使用指南',
     href: '/posts/theme-guide/',
   },
@@ -180,7 +180,7 @@ export const siteConfig: SiteConfig = {
     recentPostsCount: 8,
   },
   pagination: {
-    pageSize: 10,
+    pageSize: 8,
   },
   features: {
     katex: true,

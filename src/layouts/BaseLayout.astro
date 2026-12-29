@@ -86,12 +86,14 @@ const announcementId = siteConfig.announcement.enabled ? siteConfig.announcement
     {hasKatex && <KatexStyles />}
   </head>
   <body>
+    <div class="site-top-backdrop" aria-hidden="true"></div>
     <a href="#main-content" class="skip-link">跳到正文</a>
     <Header />
     <div id="main-content" class:list={['page-shell', { 'is-bleed-header': bleedHeader }]}>
       <slot />
     </div>
     <Footer />
+    <div class="site-bottom-backdrop" aria-hidden="true"></div>
     <SearchModal />
     {hasLightbox && <Lightbox />}
 
@@ -133,7 +135,35 @@ const announcementId = siteConfig.announcement.enabled ? siteConfig.announcement
 </html>
 
 <style>
+  .site-top-backdrop {
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 460px;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(65% 420px at 50% 0%, var(--accent-tint-strong), transparent 74%),
+      radial-gradient(40% 300px at 85% 18%, var(--accent-tint), transparent 72%);
+  }
+
+  .site-bottom-backdrop {
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 560px;
+    pointer-events: none;
+    z-index: 0;
+    background:
+      radial-gradient(85% 440px at 78% 100%, var(--accent-tint-strong), transparent 75%),
+      radial-gradient(70% 380px at 22% 100%, var(--accent-tint), transparent 74%),
+      radial-gradient(var(--dot-matrix-color) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 14px 14px;
+    mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+  }
+
   .page-shell {
+    position: relative;
+    z-index: 1;
     flex: 1;
     display: flex;
     flex-direction: column;

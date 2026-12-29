@@ -1,26 +1,21 @@
 ---
 import PostsListing from '../../../components/PostsListing.astro';
 import { siteConfig } from '../../../config/site';
-import ListLayout, { type ListTocItem } from '../../../layouts/ListLayout.astro';
-import {
-  formatDate,
-  getPostDate,
-  getPostSlug,
-  getPublishedPosts,
-  type BlogPost,
-} from '../../../utils/posts';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import { getPublishedPosts, type BlogPost } from '../../../utils/posts';
 
 export async function getStaticPaths() {
   const allPosts = await getPublishedPosts();
   const pageSize = siteConfig.pagination.pageSize;
-  const totalPages = Math.ceil(allPosts.length / pageSize);
+  const remainingPosts = allPosts.slice(1);
+  const totalPages = Math.ceil(remainingPosts.length / pageSize);
 
   return Array.from({ length: Math.max(0, totalPages - 1) }, (_, index) => {
     const currentPage = index + 2;
     return {
       params: { page: String(currentPage) },
       props: {
-        posts: allPosts.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+        posts: remainingPosts.slice((currentPage - 1) * pageSize, currentPage * pageSize),
         totalPosts: allPosts.length,
         currentPage,
         totalPages,
@@ -38,18 +33,12 @@ interface Props {
 
 const { posts, totalPosts, currentPage, totalPages } = Astro.props;
 const allPosts = await getPublishedPosts();
-const tocItems: ListTocItem[] = posts.map((post) => ({
-  id: `post-${getPostSlug(post)}`,
-  label: post.data.title,
-  meta: formatDate(getPostDate(post)).slice(5),
-}));
 ---
 
-<ListLayout
+<BaseLayout
   title={`全部文章 · 第 ${currentPage} 页`}
   description={`全部技术文章与排障笔记，第 ${currentPage} 页。`}
-  toc={tocItems}
-  tocTitle="本页文章"
+  bleedHeader
 >
   <PostsListing
     posts={posts}
@@ -58,4 +47,4 @@ const tocItems: ListTocItem[] = posts.map((post) => ({
     currentPage={currentPage}
     totalPages={totalPages}
   />
-</ListLayout>
+</BaseLayout>

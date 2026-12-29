@@ -2,11 +2,12 @@
 import type { MarkdownHeading } from 'astro';
 import Comments from '../components/Comments.astro';
 import MarkdownActions from '../components/MarkdownActions.astro';
-import PostSidebar from '../components/PostSidebar.astro';
+import PostCover from '../components/PostCover.astro';
 import TableOfContents from '../components/TableOfContents.astro';
 import { siteConfig } from '../config/site';
 import {
   estimateReadingTime,
+  formatDate,
   formatDateCN,
   getPostDate,
   getPostSlug,
@@ -49,6 +50,24 @@ const tocHeadings = headings.map((heading) => ({
   ...heading,
   text: heading.text.replace(/\s*#$/, '').trimEnd(),
 }));
+
+const hasCover = Boolean(post.data.cover?.trim());
+const currentSeriesIndex = seriesPosts.findIndex((item) => getPostSlug(item) === slug);
+const authorInitial = (siteConfig.author || siteConfig.title || 'A').trim().slice(0, 1);
+
+const morePool: BlogPost[] = [];
+const seenSlugs = new Set<string>([slug]);
+for (const candidate of [...seriesPosts, ...relatedPosts]) {
+  const candidateSlug = getPostSlug(candidate);
+  if (seenSlugs.has(candidateSlug)) continue;
+  seenSlugs.add(candidateSlug);
+  morePool.push(candidate);
+  if (morePool.length >= 3) break;
+}
+const moreTitle =
+  seriesPosts.length > 1 && post.data.series
+    ? `同系列阅读 · ${post.data.series}`
+    : relatedLabel || '更多文章';
 ---
 
 <BaseLayout
@@ -56,239 +75,512 @@ const tocHeadings = headings.map((heading) => ({
   description={summary || siteConfig.description}
   hasKatex={hasKatex}
   hasLightbox={hasLightbox}
+  bleedHeader
 >
-  <div class="docs-shell">
-    <PostSidebar
-      currentPost={post}
-      seriesPosts={seriesPosts}
-      relatedPosts={relatedPosts}
-      relatedLabel={relatedLabel}
-    />
+  <main class="editorial-shell" data-pagefind-body>
+    {post.data.category && (
+      <span hidden data-pagefind-filter={`category:${post.data.category}`}></span>
+    )}
+    {post.data.tags.map((tag) => (
+      <span hidden data-pagefind-filter={`tag:${tag}`}></span>
+    ))}
 
-    <main class="post-main" data-pagefind-body>
-      {post.data.category && (
-        <span hidden data-pagefind-filter={`category:${post.data.category}`}></span>
-      )}
-      {post.data.tags.map((tag) => (
-        <span hidden data-pagefind-filter={`tag:${tag}`}></span>
-      ))}
-
-      <div class="post-article-wrap">
-        <div class="post-topbar" data-pagefind-ignore>
-          <nav class="breadcrumb" aria-label="面包屑导航">
-            <a href={withBase('/')}>首页</a>
-            <span aria-hidden="true">/</span>
-            <a href={withBase('/posts/')}>文章</a>
-            {post.data.category && (
-              <>
-                <span aria-hidden="true">/</span>
-                <span>{post.data.category}</span>
-              </>
-            )}
-            {post.data.series && (
-              <>
-                <span aria-hidden="true">/</span>
-                <a href={withBase('/series/')}>{post.data.series}</a>
-              </>
-            )}
-          </nav>
-
-          {siteConfig.features.copyMarkdown && (
-            <MarkdownActions markdownUrl={markdownUrl} />
+    <div class="editorial-column">
+      <div class="editorial-topbar" data-pagefind-ignore>
+        <div class="editorial-nav-crumbs">
+          <a href={withBase('/posts/')} class="back-pill">← 所有文章</a>
+          {post.data.category && (
+            <>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <span class="crumb-label">{post.data.category}</span>
+            </>
+          )}
+          {post.data.series && (
+            <>
+              <span class="crumb-sep" aria-hidden="true">/</span>
+              <a href={withBase('/series/')} class="crumb-link">{post.data.series}</a>
+            </>
           )}
         </div>
 
-        <header class="post-header">
-          <div class="post-title-row">
-            <h1 class="post-title" data-pagefind-meta="title">{post.data.title}</h1>
-            {post.data.category && (
-              <a href={withBase('/posts/')} class="pill-badge is-accent">
-                {post.data.category}
-              </a>
-            )}
-          </div>
-          {summary && <p class="post-lead">{summary}</p>}
+        {siteConfig.features.copyMarkdown && <MarkdownActions markdownUrl={markdownUrl} />}
+      </div>
 
-          <div class="post-meta-row">
-            <span class="meta-item">
-              发布于{' '}
-              <time datetime={published.toISOString()}>{formatDateCN(published)}</time>
-            </span>
+      <header class="editorial-header">
+        <h1 class="editorial-title" data-pagefind-meta="title">{post.data.title}</h1>
+        {summary && <p class="editorial-lead">{summary}</p>}
+
+        <div class="editorial-meta-bar">
+          <div class="editorial-author-meta">
+            <span class="author-avatar" aria-hidden="true">{authorInitial}</span>
+            <span class="author-name">{siteConfig.author}</span>
+            <span aria-hidden="true">·</span>
+            <time datetime={published.toISOString()}>{formatDateCN(published)}</time>
             {updated && (
-              <span class="meta-item">
-                · 更新于{' '}
-                <time datetime={updated.toISOString()}>{formatDateCN(updated)}</time>
-              </span>
+              <>
+                <span aria-hidden="true">·</span>
+                <span>
+                  更新于 <time datetime={updated.toISOString()}>{formatDateCN(updated)}</time>
+                </span>
+              </>
             )}
-            <span class="meta-item">· 约 {minutes} 分钟阅读</span>
+            <span aria-hidden="true">·</span>
+            <span>约 {minutes} 分钟阅读</span>
           </div>
 
-          {post.data.tags.length > 0 && (
-            <div class="post-tags" data-pagefind-ignore>
-              {post.data.tags.map((tag) => (
-                <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="pill-badge">
-                  #{tag}
-                </a>
-              ))}
+          <button type="button" class="share-pill" data-copy-link data-pagefind-ignore>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span data-copy-link-label>分享链接</span>
+          </button>
+        </div>
+      </header>
+    </div>
+
+    {hasCover && (
+      <div class="editorial-breakout editorial-hero-media">
+        <PostCover post={post} ratio="16/9" size="lg" loading="eager" />
+      </div>
+    )}
+
+    <div class="editorial-column" data-pagefind-ignore>
+      {seriesPosts.length > 1 && post.data.series && (
+        <details class="series-strip">
+          <summary class="series-strip-summary">
+            <div class="series-strip-title">
+              <span class="pill-badge is-accent">系列专题</span>
+              <strong>{post.data.series}</strong>
+              <span class="series-strip-progress">
+                第 {currentSeriesIndex + 1} / {seriesPosts.length} 篇
+              </span>
             </div>
-          )}
-        </header>
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"></path>
+            </svg>
+          </summary>
+          <ol class="series-strip-list">
+            {seriesPosts.map((item, idx) => {
+              const active = getPostSlug(item) === slug;
+              return (
+                <li>
+                  <a
+                    href={getPostUrl(item)}
+                    class:list={['series-strip-link', { 'is-active': active }]}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span class="series-num">{String(idx + 1).padStart(2, '0')}</span>
+                    <span>{item.data.title}</span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+        </details>
+      )}
 
-        <PostSidebar
-          currentPost={post}
-          seriesPosts={seriesPosts}
-          relatedPosts={relatedPosts}
-          relatedLabel={relatedLabel}
-          variant="mobile"
-        />
-        {tocEnabled && <TableOfContents headings={tocHeadings} variant="mobile" />}
+      {tocEnabled && <TableOfContents headings={tocHeadings} variant="mobile" breakpoint="wide" />}
+    </div>
 
-        <article class="prose">
-          <slot />
-        </article>
+    <div class="prose-stage">
+      <article class="prose editorial-column">
+        <slot />
+      </article>
 
-        {(prevPost || nextPost) && (
-          <nav class="post-pager" aria-label="上一篇与下一篇" data-pagefind-ignore>
-            {prevPost ? (
-              <a href={getPostUrl(prevPost)} class="pager-card">
-                <span class="pager-label">← 上一篇</span>
-                <span class="pager-title">{prevPost.data.title}</span>
+      {tocEnabled && (
+        <div class="floating-toc-rail" data-pagefind-ignore>
+          <TableOfContents headings={tocHeadings} variant="floating" />
+        </div>
+      )}
+    </div>
+
+    <div class="editorial-column" data-pagefind-ignore>
+      <footer class="editorial-footer">
+        {post.data.tags.length > 0 && (
+          <div class="editorial-tags">
+            {post.data.tags.map((tag) => (
+              <a href={withBase(`/tags/${slugifyTag(tag)}/`)} class="pill-badge">
+                #{tag}
               </a>
-            ) : (
-              <div />
-            )}
-            {nextPost ? (
-              <a href={getPostUrl(nextPost)} class="pager-card is-next">
-                <span class="pager-label">下一篇 →</span>
-                <span class="pager-title">{nextPost.data.title}</span>
-              </a>
-            ) : (
-              <div />
-            )}
-          </nav>
+            ))}
+          </div>
         )}
 
-        {showComments && <Comments />}
-      </div>
-    </main>
+        <div class="editorial-footer-actions">
+          <button type="button" class="share-pill" data-copy-link>
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+              <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+            </svg>
+            <span data-copy-link-label>复制本文链接</span>
+          </button>
+        </div>
+      </footer>
 
-    {tocEnabled && <TableOfContents headings={tocHeadings} variant="sidebar" />}
-  </div>
+      {(prevPost || nextPost) && (
+        <nav class="post-pager" aria-label="上一篇与下一篇">
+          {prevPost ? (
+            <a href={getPostUrl(prevPost)} class="pager-card">
+              <span class="pager-label">← 上一篇</span>
+              <span class="pager-title">{prevPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+          {nextPost ? (
+            <a href={getPostUrl(nextPost)} class="pager-card is-next">
+              <span class="pager-label">下一篇 →</span>
+              <span class="pager-title">{nextPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+        </nav>
+      )}
+
+      {showComments && <Comments />}
+    </div>
+
+    {morePool.length > 0 && (
+      <section class="editorial-breakout more-posts" aria-label="更多阅读" data-pagefind-ignore>
+        <div class="more-posts-head">
+          <h2>{moreTitle}</h2>
+          <a href={withBase('/posts/')} class="more-posts-all">查看全部 →</a>
+        </div>
+
+        <div class="more-posts-grid">
+          {morePool.map((item) => {
+            const itemDate = getPostDate(item);
+            const itemMins = estimateReadingTime(item.body);
+            return (
+              <a href={getPostUrl(item)} class="more-card">
+                <PostCover post={item} ratio="16/9" size="md" />
+                <div class="more-card-body">
+                  {(item.data.category || item.data.series) && (
+                    <span class="more-card-kicker">{item.data.category || item.data.series}</span>
+                  )}
+                  <h3>{item.data.title}</h3>
+                  <p class="more-card-meta">
+                    <time datetime={itemDate.toISOString()}>{formatDate(itemDate)}</time>
+                    <span aria-hidden="true">·</span>
+                    <span>约 {itemMins} 分钟</span>
+                  </p>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+    )}
+  </main>
 </BaseLayout>
 
 <style>
-  .docs-shell {
-    max-width: 1536px;
+  .editorial-shell {
+    position: relative;
     width: 100%;
-    margin: 0 auto;
-    display: flex;
-    align-items: stretch;
+    overflow-x: clip;
+    padding: calc(var(--nav-height) + clamp(1.75rem, 4vw, 2.75rem)) var(--space-lg) var(--space-2xl);
     flex: 1;
   }
 
-  .post-main {
-    flex: 1;
-    min-width: 0;
-    padding: var(--space-lg) var(--space-xl) var(--space-2xl);
-  }
-
-  .post-article-wrap {
+  .editorial-column {
+    position: relative;
+    z-index: 1;
+    width: 100%;
     max-width: var(--content-width);
     margin: 0 auto;
   }
 
-  .post-topbar {
+  .editorial-breakout {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1120px;
+    margin: 0 auto;
+  }
+
+  /* Top Bar */
+  .editorial-topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 10px 16px;
-    margin-bottom: var(--space-md);
+    margin-bottom: 24px;
   }
 
-  .breadcrumb {
+  .editorial-nav-crumbs {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 6px;
-    font-size: 0.82rem;
-    color: var(--text-muted);
-  }
-
-  .breadcrumb a {
-    color: var(--text-secondary);
-  }
-
-  .breadcrumb a:hover {
-    color: var(--accent);
-  }
-
-  .post-header {
-    padding-bottom: var(--space-lg);
-    margin-bottom: var(--space-lg);
-    border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .post-title-row {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 12px;
-  }
-
-  .post-title-row .pill-badge {
-    margin-top: 7px;
-    flex-shrink: 0;
-  }
-
-  .post-title {
-    margin: 0;
-    font-size: clamp(1.7rem, 3vw, 2.35rem);
-    font-weight: 700;
-    line-height: 1.24;
-    letter-spacing: -0.02em;
-    color: var(--text-primary);
-  }
-
-  .post-lead {
-    margin: 0 0 14px;
-    font-size: 1.02rem;
-    line-height: 1.65;
-    color: var(--text-secondary);
-  }
-
-  .post-meta-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 4px 6px;
+    gap: 8px;
     font-size: 0.84rem;
     color: var(--text-muted);
   }
 
-  .post-tags {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 12px;
+  .back-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 500;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
   }
 
-  .post-pager {
+  .back-pill:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  .crumb-sep {
+    opacity: 0.55;
+  }
+
+  .crumb-link {
+    color: var(--text-secondary);
+    transition: color 0.14s ease;
+  }
+
+  .crumb-link:hover {
+    color: var(--accent);
+  }
+
+  .crumb-label {
+    color: var(--text-secondary);
+  }
+
+  /* Header */
+  .editorial-header {
+    padding-bottom: 24px;
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .editorial-title {
+    margin: 0 0 16px;
+    font-size: clamp(1.85rem, 3.6vw, 2.75rem);
+    font-weight: 550;
+    line-height: 1.18;
+    letter-spacing: -0.025em;
+    color: var(--text-primary);
+  }
+
+  .editorial-lead {
+    margin: 0 0 20px;
+    font-size: 1.05rem;
+    line-height: 1.68;
+    color: var(--text-secondary);
+  }
+
+  .editorial-meta-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px 16px;
+  }
+
+  .editorial-author-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .author-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent-tint-strong);
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.76rem;
+    font-weight: 650;
+    flex-shrink: 0;
+  }
+
+  .author-name {
+    font-weight: 550;
+    color: var(--text-primary);
+  }
+
+  .share-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 14px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-card);
+    background: var(--bg-card);
+    color: var(--text-secondary);
+    font-size: 0.8rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+  }
+
+  .share-pill:hover {
+    border-color: var(--border-strong);
+    background: var(--bg-surface-2);
+    color: var(--text-primary);
+  }
+
+  /* Hero Breakout Cover */
+  .editorial-hero-media {
+    margin: 4px auto 36px;
+  }
+
+  .editorial-hero-media :global(.post-cover) {
+    box-shadow: var(--shadow-md);
+  }
+
+  /* Series Strip */
+  .series-strip {
+    margin-bottom: 24px;
+    border: 1px solid var(--border-card);
+    border-radius: 14px;
+    background: var(--bg-surface);
+    overflow: hidden;
+  }
+
+  .series-strip-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .series-strip-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .series-strip-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 0.88rem;
+    color: var(--text-primary);
+  }
+
+  .series-strip-progress {
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+
+  .series-strip-list {
+    list-style: none;
+    margin: 0;
+    padding: 8px 10px 10px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .series-strip-link {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .series-strip-link:hover {
+    background: var(--bg-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .series-strip-link.is-active {
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-weight: 550;
+  }
+
+  .series-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+
+  /* Prose Stage + Ultra-Wide Transparent Floating TOC */
+  .prose-stage {
+    position: relative;
+    z-index: 1;
+  }
+
+  .floating-toc-rail {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% + 500px + 28px);
+    width: clamp(180px, calc(50vw - 552px), 230px);
+  }
+
+  @media (max-width: 1479px) {
+    .floating-toc-rail {
+      display: none;
+    }
+  }
+
+  /* Article Footer */
+  .editorial-footer {
     margin-top: var(--space-2xl);
     padding-top: var(--space-lg);
     border-top: 1px solid var(--border-subtle);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+
+  .editorial-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .editorial-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .post-pager {
+    margin-top: var(--space-lg);
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 14px;
   }
 
   .pager-card {
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 14px 16px;
-    border-radius: var(--radius-md);
+    padding: 14px 18px;
+    border-radius: 14px;
     border: 1px solid var(--border-subtle);
     background: var(--bg-surface);
     transition: border-color 0.15s ease, background-color 0.15s ease;
@@ -310,27 +602,120 @@ const tocHeadings = headings.map((heading) => ({
 
   .pager-title {
     font-size: 0.92rem;
-    font-weight: 600;
+    font-weight: 550;
     color: var(--text-primary);
   }
 
-  @media (max-width: 1024px) {
-    .post-main {
-      padding: var(--space-lg) var(--space-md) var(--space-2xl);
+  /* Breakout More Posts 3-Column Section */
+  .more-posts {
+    margin-top: clamp(3rem, 6vw, 4.5rem);
+    padding-top: var(--space-xl);
+    border-top: 1px solid var(--border-subtle);
+  }
+
+  .more-posts-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 22px;
+  }
+
+  .more-posts-head h2 {
+    margin: 0;
+    font-size: clamp(1.25rem, 2.2vw, 1.55rem);
+    font-weight: 550;
+    letter-spacing: -0.02em;
+    color: var(--text-primary);
+  }
+
+  .more-posts-all {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .more-posts-all:hover {
+    text-decoration: underline;
+  }
+
+  .more-posts-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+
+  .more-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: transform 0.18s ease;
+  }
+
+  .more-card:hover {
+    transform: translateY(-2px);
+  }
+
+  .more-card:hover :global(.post-cover.has-image img) {
+    transform: scale(1.03);
+  }
+
+  .more-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .more-card-kicker {
+    align-self: flex-start;
+    font-size: 0.72rem;
+    font-weight: 500;
+    color: var(--accent);
+    padding: 1px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-tint);
+  }
+
+  .more-card-body h3 {
+    margin: 0;
+    font-size: 0.98rem;
+    font-weight: 550;
+    line-height: 1.4;
+    color: var(--text-primary);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    transition: color 0.14s ease;
+  }
+
+  .more-card:hover h3 {
+    color: var(--accent);
+  }
+
+  .more-card-meta {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.78rem;
+    color: var(--text-muted);
+  }
+
+  @media (max-width: 900px) {
+    .more-posts-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 640px) {
-    .post-title-row {
-      flex-direction: column;
-      gap: 8px;
+    .editorial-shell {
+      padding: calc(var(--nav-height) + 1.25rem) var(--space-md) var(--space-xl);
     }
 
-    .post-title-row .pill-badge {
-      margin-top: 0;
-    }
-
-    .post-pager {
+    .post-pager,
+    .more-posts-grid {
       grid-template-columns: 1fr;
     }
 
@@ -339,3 +724,22 @@ const tocHeadings = headings.map((heading) => ({
     }
   }
 </style>
+
+<script>
+  const shareButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-copy-link]'));
+  shareButtons.forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const label = btn.querySelector<HTMLElement>('[data-copy-link-label]');
+      const original = label?.textContent || '分享链接';
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        if (label) label.textContent = '已复制链接';
+        window.setTimeout(() => {
+          if (label) label.textContent = original;
+        }, 1800);
+      } catch {
+        if (label) label.textContent = '复制失败';
+      }
+    });
+  });
+</script>

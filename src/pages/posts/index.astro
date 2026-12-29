@@ -1,32 +1,28 @@
 ---
 import PostsListing from '../../components/PostsListing.astro';
 import { siteConfig } from '../../config/site';
-import ListLayout, { type ListTocItem } from '../../layouts/ListLayout.astro';
-import { formatDate, getPostDate, getPostSlug, getPublishedPosts } from '../../utils/posts';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getPublishedPosts } from '../../utils/posts';
 
 const allPosts = await getPublishedPosts();
 const pageSize = siteConfig.pagination.pageSize;
-const totalPages = Math.max(1, Math.ceil(allPosts.length / pageSize));
-const posts = allPosts.slice(0, pageSize);
-
-const tocItems: ListTocItem[] = posts.map((post) => ({
-  id: `post-${getPostSlug(post)}`,
-  label: post.data.title,
-  meta: formatDate(getPostDate(post)).slice(5),
-}));
+const featuredPost = allPosts[0];
+const remainingPosts = allPosts.slice(1);
+const totalPages = Math.max(1, Math.ceil(remainingPosts.length / pageSize));
+const posts = remainingPosts.slice(0, pageSize);
 ---
 
-<ListLayout
+<BaseLayout
   title="全部文章"
-  description="按分类与时间线浏览全部技术文章与排障笔记。"
-  toc={tocItems}
-  tocTitle="本页文章"
+  description="按分类与标签浏览全部技术文章与排障笔记。"
+  bleedHeader
 >
   <PostsListing
+    featuredPost={featuredPost}
     posts={posts}
     allPosts={allPosts}
     totalPosts={allPosts.length}
     currentPage={1}
     totalPages={totalPages}
   />
-</ListLayout>
+</BaseLayout>
